@@ -20,6 +20,7 @@ const STATUS_OPTIONS: { value: ApplicationStatus | ""; label: string }[] = [
   { value: "failed", label: "Failed" },
   { value: "closed", label: "Closed" },
   { value: "shortlisted", label: "Shortlisted" },
+  { value: "rejected", label: "Rejected" },
   { value: "declined", label: "Declined" },
 ];
 
