@@ -3,7 +3,8 @@ import { Box, Button, Dialog, Flex, Input, Portal, Table, Text, Textarea } from 
 import { api } from "../../api";
 import type { ManagedApiKey } from "../../types";
 
-const oauthCredentialKeys = new Set(["GOOGLE_OAUTH_CREDENTIALS", "OUTLOOK_OAUTH_CREDENTIALS"]);
+// Google OAuth clients are managed on the Google apps page (google_oauth_apps), not here.
+const oauthCredentialKeys = new Set(["OUTLOOK_OAUTH_CREDENTIALS"]);
 
 export function ApiKeysPage() {
   const [credentials, setCredentials] = useState<ManagedApiKey[]>([]);

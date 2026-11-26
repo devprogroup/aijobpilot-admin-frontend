@@ -19,6 +19,7 @@ import { ConstantsPage } from "./modules/settings/ConstantsPage";
 import { ModelsPage } from "./modules/settings/ModelsPage";
 import { BonusPlansPage } from "./modules/settings/BonusPlansPage";
 import { ApiKeysPage } from "./modules/settings/ApiKeysPage";
+import { GoogleAppsPage } from "./modules/settings/GoogleAppsPage";
 import { EmailTemplatesPage } from "./modules/email-templates/EmailTemplatesPage";
 import { ContentManagementPage } from "./modules/contents/ContentManagementPage";
 import { PaymentsPage } from "./modules/payments/PaymentsPage";
@@ -78,6 +79,7 @@ export default function App() {
           <Route path="/settings/models" element={<ModelsPage />} />
           <Route path="/settings/bonus-plans" element={<BonusPlansPage />} />
           <Route path="/api-keys" element={<ApiKeysPage />} />
+          <Route path="/settings/google-apps" element={<GoogleAppsPage />} />
           <Route path="/emails/admin" element={<AdminEmailsPage />} />
           <Route path="/emails/inbound" element={<InboundEmailsPage />} />
           <Route path="/email-templates" element={<EmailTemplatesPage />} />
