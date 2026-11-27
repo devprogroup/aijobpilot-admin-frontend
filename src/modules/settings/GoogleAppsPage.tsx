@@ -4,8 +4,8 @@ import { api } from "../../api";
 import type { GoogleApp } from "../../types";
 
 /** Settings > Google apps: the Google OAuth clients Gmail profiles sign in through. An unverified
- * Google app allows about 100 users, so there are several; a profile activating Gmail for the
- * first time gets the active app with the most free slots and keeps it from then on. */
+ * Google app allows about 100 users, so there are several; every time a profile activates Gmail
+ * it gets an active app. An inactive app is given to nobody but keeps serving its profiles. */
 
 type Draft = {
   name: string;
@@ -145,10 +145,10 @@ export function GoogleAppsPage() {
 
   const toggleActive = async (app: GoogleApp) => {
     if (!app.isActive && !window.confirm(
-      `Activate ${app.name}?\n\nNew Gmail profiles will be sent to this app. Make sure this redirect URI is registered in its Google client:\n\n${app.googleRedirectUri}`,
+      `Activate ${app.name}?\n\nProfiles activating Gmail can be sent to this app. Make sure this redirect URI is registered in its Google client:\n\n${app.googleRedirectUri}`,
     )) return;
     if (app.isActive && !window.confirm(
-      `Deactivate ${app.name}?\n\nNo new profile will get this app. Profiles already on it keep working, and choose another app the next time they activate Gmail.`,
+      `Deactivate ${app.name}?\n\nNo profile will be given this app any more. Profiles already on it keep working, and get another app the next time they have to activate Gmail.`,
     )) return;
     setError("");
     setMessage("");
@@ -200,8 +200,10 @@ export function GoogleAppsPage() {
       </Flex>
 
       <Box mb="5" borderRadius="xl" bg="gray.50" p="4" fontSize="sm" color="gray.700">
-        An unverified Google app allows about 100 users. A profile activating Gmail for the first time gets the active app
-        with the most free slots and keeps it afterwards, also when it is deactivated. Google has no API for an app's real
+        An unverified Google app allows about 100 users. Every time a profile activates Gmail (first time, or again after
+        its access is gone or expired) it gets an <b>active</b> app: one its Google account already used, otherwise the one
+        with the most free slots. An <b>inactive</b> app is given to nobody, but it is still in use: its profiles keep
+        working until they have to activate again, and then move to an active app. Google has no API for an app's real
         user count: check <b>Used</b> against the Google console now and then and correct it here. Free slots on active
         apps: <b>{totalFree}</b>.
       </Box>
