@@ -194,6 +194,28 @@ export interface AdminProfileDetails {
 export interface BonusPlan { id:number; minTopup:number; bonusRate:number; active:boolean; createdAt:string; updatedAt:string }
 export type BonusPlanPayload = Pick<BonusPlan, "minTopup" | "bonusRate" | "active">
 export interface ManagedApiKey { key:string; configured:boolean; displayValue?:string|null; updatedAt?:string|null }
+/** Settings > Google apps (admin-backend routes/google-apps.ts). The client secret is never returned. */
+export interface GoogleApp {
+  id: number; name: string; clientId: string; redirectUri: string | null; isActive: boolean;
+  userCount: number; maxUsers: number; freeSlots: number; notes: string | null;
+  linkedProfiles: number; connectedProfiles: number;
+  /** What to register in the Google client as the authorized redirect URI. */
+  googleRedirectUri: string;
+  /** Where the app's branding site sends the browser on (its REDIRECT_URI). */
+  backendCallbackUrl: string;
+  /** False: the admin API has no CLIENT_API_URL, so the two URLs above are paths only. */
+  clientApiUrlKnown: boolean;
+  createdAt: string | null; updatedAt: string | null;
+}
+/** Result of asking Google which of an app's connected tokens still work (nothing is changed). */
+export interface GoogleAppTokenCheck {
+  appId: number; checkedAt: string; connected: number; valid: number; invalid: number; unknown: number;
+  profiles: Array<{ id: number; name: string | null; status: string; result: "valid" | "invalid" | "unknown"; detail: string }>;
+}
+export interface GoogleAppPayload {
+  name?: string; clientId?: string; clientSecret?: string; redirectUri?: string | null;
+  isActive?: boolean; userCount?: number; maxUsers?: number; notes?: string | null;
+}
 export interface EmailTemplateParameter { name:string; default?:string }
 export interface EmailTemplate { id:number; name:string; fromName:string; fromEmailId:string; title:string; body:string; parameters:EmailTemplateParameter[] }
 export type EmailTemplatePayload = Omit<EmailTemplate, "id">

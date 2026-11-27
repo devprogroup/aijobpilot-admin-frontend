@@ -35,6 +35,9 @@ import type {
   ManagedApiKey,
   EmailTemplate,
   EmailTemplatePayload,
+  GoogleApp,
+  GoogleAppPayload,
+  GoogleAppTokenCheck,
   ManagedFaq,
   AdminUser,
   AdminUserRole,
@@ -431,6 +434,14 @@ export const api = {
     }),
   deleteApiKey: (key: string) =>
     request<{ apiKey: ManagedApiKey }>(`/api-keys/${encodeURIComponent(key)}`, { method: "DELETE" }),
+  googleApps: () => request<{ apps: GoogleApp[]; clientApiUrl: string | null }>("/google-apps"),
+  createGoogleApp: (payload: GoogleAppPayload) =>
+    request<{ app: GoogleApp }>("/google-apps", { method: "POST", body: JSON.stringify(payload) }),
+  updateGoogleApp: (id: number, payload: GoogleAppPayload) =>
+    request<{ app: GoogleApp }>(`/google-apps/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
+  deleteGoogleApp: (id: number) => request<{ deleted: boolean }>(`/google-apps/${id}`, { method: "DELETE" }),
+  checkGoogleAppTokens: (id: number) =>
+    request<{ check: GoogleAppTokenCheck }>(`/google-apps/${id}/check-tokens`, { method: "POST" }),
   emailTemplates: () =>
     request<{ emailTemplates: EmailTemplate[] }>("/email-templates"),
   faqs: () => request<{ faqs: ManagedFaq[] }>("/faqs"),

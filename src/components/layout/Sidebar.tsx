@@ -351,6 +351,7 @@ export function Sidebar({
             <ChildLink to="/settings/models" icon={Sparkles}>Models</ChildLink>
             <ChildLink to="/settings/bonus-plans" icon={Gift}>Bonus plans</ChildLink>
             <ChildLink to="/api-keys" icon={KeyRound}>Credentials</ChildLink>
+            <ChildLink to="/settings/google-apps" icon={KeyRound}>Google apps</ChildLink>
             <ChildLink to="/email-templates" icon={Mail}>Email templates</ChildLink>
             <NavGroup nested icon={FileText} label="Contents" active={contentsActive} open={contentsOpen} onOpenChange={setContentsOpen}>
               <ChildLink to="/contents/legal" icon={FileText}>Legal</ChildLink>
