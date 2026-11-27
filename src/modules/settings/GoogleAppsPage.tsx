@@ -62,6 +62,8 @@ export function GoogleAppsPage() {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [clientJson, setClientJson] = useState("");
+  /** The dialog's "Includes Gmail access" checkbox. */
+  const [gmailAccess, setGmailAccess] = useState(true);
   const [dialogError, setDialogError] = useState("");
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -84,6 +86,7 @@ export function GoogleAppsPage() {
     setEditing(null);
     setAdding(true);
     setDraft(EMPTY_DRAFT);
+    setGmailAccess(true);
     setClientJson("");
     setDialogError("");
   };
@@ -100,6 +103,7 @@ export function GoogleAppsPage() {
       maxUsers: String(app.maxUsers),
       notes: app.notes ?? "",
     });
+    setGmailAccess(app.includesGmailAccess);
     setClientJson("");
     setDialogError("");
   };
@@ -124,12 +128,21 @@ export function GoogleAppsPage() {
     if (!Number.isInteger(userCount) || userCount < 0 || !Number.isInteger(maxUsers) || maxUsers < 0) {
       return setDialogError("Used and max users must be whole numbers.");
     }
+    if (editing && gmailAccess !== editing.includesGmailAccess && editing.connectedProfiles > 0 && !window.confirm(
+      gmailAccess
+        ? `Turn Gmail access ON for ${editing.name}?
+
+${editing.connectedProfiles} connected profile${editing.connectedProfiles === 1 ? "" : "s"} on this app signed in for the calendar only. Their tokens will fail the Gmail check and each has to sign in again.`
+        : `Turn Gmail access OFF for ${editing.name}?
+
+${editing.connectedProfiles} connected profile${editing.connectedProfiles === 1 ? " is" : "s are"} read through the Gmail API on this app. The bot will switch to forwarded mail for them at once, and each has to set up Gmail forwarding before it can be activated again.`,
+    )) return;
     setDialogError("");
     setError("");
     setMessage("");
     setSaving(true);
     try {
-      const common = { name: draft.name.trim(), redirectUri: draft.redirectUri.trim() || null, userCount, maxUsers, notes: draft.notes.trim() || null };
+      const common = { name: draft.name.trim(), redirectUri: draft.redirectUri.trim() || null, includesGmailAccess: gmailAccess, userCount, maxUsers, notes: draft.notes.trim() || null };
       if (adding) {
         const { app } = await api.createGoogleApp({ ...common, clientId: draft.clientId.trim(), clientSecret: draft.clientSecret.trim() });
         setMessage(`${app.name} added. Register its redirect URI in Google, then activate it.`);
@@ -252,22 +265,23 @@ export function GoogleAppsPage() {
       )}
 
       <Box overflowX="auto" borderRadius="2xl" border="1px solid" borderColor="gray.200" bg="white">
-        <Table.Root minW="960px" size="sm">
+        <Table.Root minW="1060px" size="sm">
           <Table.Header bg="gray.50">
             <Table.Row>
               <Table.ColumnHeader p="4">App</Table.ColumnHeader>
               <Table.ColumnHeader p="4">Used / max</Table.ColumnHeader>
               <Table.ColumnHeader p="4">Profiles</Table.ColumnHeader>
               <Table.ColumnHeader p="4">Status</Table.ColumnHeader>
+              <Table.ColumnHeader p="4">Gmail access</Table.ColumnHeader>
               <Table.ColumnHeader p="4">Callback</Table.ColumnHeader>
               <Table.ColumnHeader p="4" textAlign="right">Action</Table.ColumnHeader>
             </Table.Row>
           </Table.Header>
           <Table.Body>
             {loading ? (
-              <Table.Row><Table.Cell colSpan={6} p="8" textAlign="center" color="gray.500">Loading Google apps...</Table.Cell></Table.Row>
+              <Table.Row><Table.Cell colSpan={7} p="8" textAlign="center" color="gray.500">Loading Google apps...</Table.Cell></Table.Row>
             ) : apps.length === 0 ? (
-              <Table.Row><Table.Cell colSpan={6} p="8" textAlign="center" color="gray.500">No Google app yet.</Table.Cell></Table.Row>
+              <Table.Row><Table.Cell colSpan={7} p="8" textAlign="center" color="gray.500">No Google app yet.</Table.Cell></Table.Row>
             ) : apps.map((app) => {
               const check = checks[app.id];
               const blocker = deleteBlocker(app);
@@ -319,6 +333,10 @@ export function GoogleAppsPage() {
                     bg={app.isActive ? "green.100" : "gray.100"} color={app.isActive ? "green.800" : "gray.600"}>
                     {app.isActive ? "Active" : "Inactive"}
                   </Box>
+                </Table.Cell>
+                <Table.Cell p="4" whiteSpace="nowrap">
+                  <Text fontWeight="semibold">{app.includesGmailAccess ? "Yes" : "No"}</Text>
+                  <Text fontSize="xs" color="gray.500">{app.includesGmailAccess ? "Gmail API" : "Gmail forwarding"}</Text>
                 </Table.Cell>
                 <Table.Cell p="4" maxW="380px">
                   <CopyableUrl label="Redirect URI to register in Google" url={app.googleRedirectUri} known={app.clientApiUrlKnown} />
@@ -383,6 +401,19 @@ export function GoogleAppsPage() {
                 The redirect URI registered in Google when it is the app's branding site. That site must send the browser on to
                 this app's REDIRECT_URI (shown in the table). Leave empty when Google returns straight to the client API.
               </Text>
+
+              <Flex as="label" mt="4" align="flex-start" gap="2" cursor="pointer">
+                <input type="checkbox" checked={gmailAccess} onChange={(event) => setGmailAccess(event.target.checked)}
+                  aria-label="Includes Gmail access" style={{ marginTop: "3px" }} />
+                <Box>
+                  <Text fontSize="sm" fontWeight="semibold">Includes Gmail access</Text>
+                  <Text fontSize="xs" color="gray.500">
+                    Checked: the app's Google project allows the Gmail scope, so its profiles sign in for Gmail and calendar
+                    and their verification emails are read through the Gmail API. Unchecked: calendar only, and each
+                    profile sets up Gmail forwarding during activation.
+                  </Text>
+                </Box>
+              </Flex>
 
               <Flex mt="4" gap="4">
                 <Box flex="1">
