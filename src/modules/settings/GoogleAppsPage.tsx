@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Box, Button, Dialog, Flex, Input, Portal, Table, Text, Textarea } from "@chakra-ui/react";
+import { RefreshCw } from "lucide-react";
 import { api } from "../../api";
-import type { GoogleApp } from "../../types";
+import type { GoogleApp, GoogleAppTokenCheck } from "../../types";
 
 /** Settings > Google apps: the Google OAuth clients Gmail profiles sign in through. An unverified
  * Google app allows about 100 users, so there are several; every time a profile activates Gmail
@@ -64,6 +65,9 @@ export function GoogleAppsPage() {
   const [dialogError, setDialogError] = useState("");
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  // Token checks made on this page (refresh button in the Profiles column), by app id.
+  const [checks, setChecks] = useState<Record<number, GoogleAppTokenCheck>>({});
+  const [checkingId, setCheckingId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     const result = await api.googleApps();
@@ -164,13 +168,46 @@ export function GoogleAppsPage() {
     }
   };
 
+  const checkTokens = async (app: GoogleApp) => {
+    setError("");
+    setMessage("");
+    setCheckingId(app.id);
+    try {
+      const { check } = await api.checkGoogleAppTokens(app.id);
+      setChecks((current) => ({ ...current, [app.id]: check }));
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to check the tokens.");
+    } finally {
+      setCheckingId(null);
+    }
+  };
+
+  /** Why an app cannot be deleted right now ("" = it can). The server checks again with Google. */
+  const deleteBlocker = (app: GoogleApp): string => {
+    if (apps.length <= 1) return "This is the only Google app.";
+    if (app.connectedProfiles === 0) return "";
+    const check = checks[app.id];
+    if (!check) return "Check its tokens first (refresh button in the Profiles column).";
+    if (check.valid > 0) return `${check.valid} profile${check.valid === 1 ? " still has" : "s still have"} a working token on this app.`;
+    if (check.unknown > 0) return `${check.unknown} token${check.unknown === 1 ? "" : "s"} could not be checked. Check again.`;
+    return "";
+  };
+
   const remove = async (app: GoogleApp) => {
-    if (!window.confirm(`Delete ${app.name}? This cannot be undone.`)) return;
+    const linked = app.linkedProfiles > 0
+      ? `\n\n${app.linkedProfiles} profile${app.linkedProfiles === 1 ? " is" : "s are"} still linked to it. None has a working token; each gets another app the next time it activates Gmail.`
+      : "";
+    if (!window.confirm(`Delete ${app.name}?${linked}\n\nThis cannot be undone.`)) return;
     setError("");
     setMessage("");
     setBusyId(app.id);
     try {
       await api.deleteGoogleApp(app.id);
+      setChecks((current) => {
+        const { [app.id]: _removed, ...rest } = current;
+        return rest;
+      });
       await load();
       setMessage(`${app.name} deleted.`);
     } catch (reason) {
@@ -231,7 +268,11 @@ export function GoogleAppsPage() {
               <Table.Row><Table.Cell colSpan={6} p="8" textAlign="center" color="gray.500">Loading Google apps...</Table.Cell></Table.Row>
             ) : apps.length === 0 ? (
               <Table.Row><Table.Cell colSpan={6} p="8" textAlign="center" color="gray.500">No Google app yet.</Table.Cell></Table.Row>
-            ) : apps.map((app) => (
+            ) : apps.map((app) => {
+              const check = checks[app.id];
+              const blocker = deleteBlocker(app);
+              const notValid = check ? check.profiles.filter((profile) => profile.result !== "valid") : [];
+              return (
               <Table.Row key={app.id} _hover={{ bg: "gray.50" }} verticalAlign="top">
                 <Table.Cell p="4" maxW="260px">
                   <Text fontWeight="semibold">{app.name} <Text as="span" color="gray.400" fontWeight="normal">#{app.id}</Text></Text>
@@ -243,8 +284,35 @@ export function GoogleAppsPage() {
                   <Text fontSize="xs" color="gray.500">{app.freeSlots} free</Text>
                 </Table.Cell>
                 <Table.Cell p="4" whiteSpace="nowrap">
-                  <Text>{app.linkedProfiles} linked</Text>
-                  <Text fontSize="xs" color="gray.500">{app.connectedProfiles} connected</Text>
+                  <Flex align="flex-start" gap="1">
+                    <Box>
+                      <Text>{app.linkedProfiles} linked</Text>
+                      <Text fontSize="xs" color="gray.500">{app.connectedProfiles} connected</Text>
+                    </Box>
+                    <Button size="xs" variant="ghost" px="1" aria-label={`Check ${app.name}'s tokens with Google`}
+                      title="Ask Google which connected tokens still work" loading={checkingId === app.id}
+                      disabled={checkingId !== null} onClick={() => void checkTokens(app)}>
+                      <RefreshCw size={14} />
+                    </Button>
+                  </Flex>
+                  {check && (
+                    <Box mt="1" fontSize="xs">
+                      <Text fontWeight="semibold" color={check.valid > 0 ? "green.700" : "gray.700"}>
+                        {check.valid} active token{check.valid === 1 ? "" : "s"}
+                      </Text>
+                      {check.invalid > 0 && (
+                        <Text color="red.600" title={notValid.filter((profile) => profile.result === "invalid").map((profile) => `#${profile.id} ${profile.name ?? ""} (${profile.detail})`).join("\n")}>
+                          {check.invalid} expired
+                        </Text>
+                      )}
+                      {check.unknown > 0 && (
+                        <Text color="orange.600" title={notValid.filter((profile) => profile.result === "unknown").map((profile) => `#${profile.id} ${profile.name ?? ""} (${profile.detail})`).join("\n")}>
+                          {check.unknown} not checked
+                        </Text>
+                      )}
+                      <Text color="gray.400">checked {new Date(check.checkedAt).toLocaleTimeString()}</Text>
+                    </Box>
+                  )}
                 </Table.Cell>
                 <Table.Cell p="4">
                   <Box display="inline-block" borderRadius="full" px="3" py="1" fontSize="xs" fontWeight="semibold"
@@ -266,13 +334,14 @@ export function GoogleAppsPage() {
                     <Button size="sm" variant="outline" colorPalette={app.isActive ? "orange" : "green"} disabled={busyId === app.id} onClick={() => void toggleActive(app)}>
                       {app.isActive ? "Deactivate" : "Activate"}
                     </Button>
-                    {app.linkedProfiles === 0 && app.userCount === 0 && (
-                      <Button size="sm" variant="outline" colorPalette="red" disabled={busyId === app.id} onClick={() => void remove(app)}>Delete</Button>
-                    )}
+                    <Button size="sm" variant="outline" colorPalette="red" disabled={busyId === app.id || Boolean(blocker)}
+                      title={blocker || "Delete this app"} onClick={() => void remove(app)}>Delete</Button>
                   </Flex>
+                  {blocker && <Text mt="1" fontSize="xs" color="gray.500" whiteSpace="normal">{blocker}</Text>}
                 </Table.Cell>
               </Table.Row>
-            ))}
+              );
+            })}
           </Table.Body>
         </Table.Root>
       </Box>

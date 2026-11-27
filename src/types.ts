@@ -207,6 +207,11 @@ export interface GoogleApp {
   clientApiUrlKnown: boolean;
   createdAt: string | null; updatedAt: string | null;
 }
+/** Result of asking Google which of an app's connected tokens still work (nothing is changed). */
+export interface GoogleAppTokenCheck {
+  appId: number; checkedAt: string; connected: number; valid: number; invalid: number; unknown: number;
+  profiles: Array<{ id: number; name: string | null; status: string; result: "valid" | "invalid" | "unknown"; detail: string }>;
+}
 export interface GoogleAppPayload {
   name?: string; clientId?: string; clientSecret?: string; redirectUri?: string | null;
   isActive?: boolean; userCount?: number; maxUsers?: number; notes?: string | null;
