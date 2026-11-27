@@ -197,6 +197,9 @@ export interface ManagedApiKey { key:string; configured:boolean; displayValue?:s
 /** Settings > Google apps (admin-backend routes/google-apps.ts). The client secret is never returned. */
 export interface GoogleApp {
   id: number; name: string; clientId: string; redirectUri: string | null; isActive: boolean;
+  /** True: the app's consent covers the Gmail API (its profiles are read through it). False:
+   * calendar only, and its profiles set up Gmail forwarding during activation. */
+  includesGmailAccess: boolean;
   userCount: number; maxUsers: number; freeSlots: number; notes: string | null;
   linkedProfiles: number; connectedProfiles: number;
   /** What to register in the Google client as the authorized redirect URI. */
@@ -214,7 +217,7 @@ export interface GoogleAppTokenCheck {
 }
 export interface GoogleAppPayload {
   name?: string; clientId?: string; clientSecret?: string; redirectUri?: string | null;
-  isActive?: boolean; userCount?: number; maxUsers?: number; notes?: string | null;
+  isActive?: boolean; includesGmailAccess?: boolean; userCount?: number; maxUsers?: number; notes?: string | null;
 }
 export interface EmailTemplateParameter { name:string; default?:string }
 export interface EmailTemplate { id:number; name:string; fromName:string; fromEmailId:string; title:string; body:string; parameters:EmailTemplateParameter[] }
