@@ -1,4 +1,5 @@
 import type {
+  CreditTransactionType,
   ApplicationStatusSummary,
   CrawlerSummary,
   PromoCode,
@@ -355,10 +356,14 @@ export const api = {
     }
     return response.blob();
   },
-  userPayments: (id: number, page: number) => request<{
-    payments: { id: number; amount: number; network: "erc20" | "bep20" | null; txHash: string | null; status: string | null; createdAt: string }[];
+  userPayments: (id: number, page: number, type?: CreditTransactionType) => request<{
+    payments: {
+      id: number; type: CreditTransactionType; amount: number; balanceAfter: number; network: "erc20" | "bep20" | null;
+      txHash: string | null; status: string | null; createdAt: string; creditedAt: string | null; adminName: string | null;
+    }[];
+    summary: { type: CreditTransactionType; count: number; credited: number; debited: number; net: number }[];
     total:number; page:number; pageSize:number;
-  }>(`/users/${id}/payments?page=${page}`),
+  }>(`/users/${id}/payments?page=${page}${type ? `&type=${type}` : ""}`),
   userAccessEvents: (id: number, page: number) => request<UserAccessHistory>(`/users/${id}/access-events?page=${page}`),
   userCustomPrompts: (id: number) => request<UserCustomPrompts>(`/users/${id}/custom-prompts`),
   userUrlSubmissions: (id: number, page: number) => request<{
