@@ -292,3 +292,6 @@ export type ClientDeletionResult = {
   privateJobs: number;
   files: number;
 };
+
+/** credit_transactions.type: how a client's credit balance changed. */
+export type CreditTransactionType = "topup" | "adjustment" | "bonus" | "referral";
