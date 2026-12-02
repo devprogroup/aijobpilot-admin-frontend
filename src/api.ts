@@ -393,6 +393,8 @@ export const api = {
   /** Hard delete of the client and everything of theirs. */
   deleteUser: (id: number) => request<{ deleted: ClientDeletionResult }>(`/users/${id}`, { method: "DELETE" }),
   /** Hard delete of one of the client's profiles. */
+  deactivateUserProfile: (userId: number, profileId: number) =>
+    request<{ profile: { id: number; status: string } }>(`/users/${userId}/profiles/${profileId}/deactivate`, { method: "POST" }),
   deleteUserProfile: (userId: number, profileId: number) =>
     request<{ deleted: ClientDeletionResult }>(`/users/${userId}/profiles/${profileId}`, { method: "DELETE" }),
   setUserStatus: (id: number, status: User["status"]) =>
