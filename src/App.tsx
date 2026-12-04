@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { hasCrawledJobPages, hasCrawlerPages } from "./crawler-fleet";
 import { CrawlerTypesPage } from "./modules/companies/crawler-types/CrawlerTypesPage";
 import { ApplicationSitesPage } from "./modules/applications/ApplicationSitesPage";
 import { AllApplicationsPage } from "./modules/applications/AllApplicationsPage";
@@ -57,16 +58,20 @@ export default function App() {
             <Route path="/payments" element={<Navigate to="/wallets" replace />} />
           </Route>
           <Route path="/dashboard" element={<DashboardPage />} />
+          {hasCrawlerPages && <>
           <Route path="/crawlers/fleets" element={<CrawlerFleetPage />} />
           <Route path="/crawlers/fleets/:crawlerId" element={<CrawlerDetailsPage />} />
           <Route path="/crawlers/types" element={<Navigate to="/companies/crawler-types" replace />} />
-          <Route path="/crawlers/crawled-jobs" element={<CrawledJobsPage />} />
-          <Route path="/crawlers/manual-uploads" element={<ManualUploadsPage />} />
           <Route path="/crawlers/settings" element={<CrawlerSettingsPage />} />
-          <Route path="/companies" element={<CompaniesPage />} />
           <Route path="/companies/crawlers" element={<CompanyCrawlersPage />} />
           <Route path="/companies/crawler-types" element={<CrawlerTypesPage />} />
           <Route path="/companies/crawlers/:crawlerId" element={<CompanyCrawlerDetailsPage />} />
+          </>}
+          {hasCrawledJobPages && <>
+          <Route path="/crawlers/crawled-jobs" element={<CrawledJobsPage />} />
+          <Route path="/crawlers/manual-uploads" element={<ManualUploadsPage />} />
+          </>}
+          <Route path="/companies" element={<CompaniesPage />} />
           <Route path="/companies/unknown" element={<Navigate to="/companies" replace />} />
           <Route path="/applications/sites" element={<ApplicationSitesPage />} />
           <Route path="/applications/all" element={<AllApplicationsPage />} />

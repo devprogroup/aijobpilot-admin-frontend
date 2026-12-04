@@ -4,6 +4,7 @@ import { AlertTriangle, Bot, ChevronDown, ChevronLeft, ChevronRight, Cpu, HardDr
 import { api } from "../../api";
 import type { AppConfig, ApplicationStatusSummary, CrawlerSummary, ProviderBalance, RunningApplication, ServiceHealth, SystemMetrics } from "../../types";
 import { dateFilterRange, todayDateInput } from "../../services/date-filter";
+import { hasCrawlerPages } from "../../crawler-fleet";
 import { Link } from "react-router-dom";
 
 const money = new Intl.NumberFormat("en-US", {
@@ -661,6 +662,7 @@ export function DashboardPage() {
   // A rolling 24 hours, not the calendar day: the daily crawl runs at 01:00 UTC, so a local "today"
   // that started after it (east of UTC) showed nothing but zeros until the next crawl.
   const loadCrawlerSummary = useCallback(async () => {
+    if (!hasCrawlerPages) return;
     const to = new Date();
     const from = new Date(to.getTime() - 24 * 60 * 60_000);
     try { setCrawlerSummary(await api.crawlerSummary(from.toISOString(), to.toISOString())); }
@@ -785,7 +787,7 @@ export function DashboardPage() {
 
       <ApplicationStatusSection summary={applicationSummary} />
 
-      <CrawlerSummarySection summary={crawlerSummary} />
+      {hasCrawlerPages && <CrawlerSummarySection summary={crawlerSummary} />}
 
       <SystemMetricsSection metrics={systemMetrics} />
 
