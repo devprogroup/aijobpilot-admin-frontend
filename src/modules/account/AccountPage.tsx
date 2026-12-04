@@ -5,14 +5,11 @@ import { Navigate } from "react-router-dom";
 
 const roleLabels = {
   super_admin: "Super admin",
-  support: "Support",
   technical: "Technical",
 } as const;
 
 export function AccountPage() {
   const { user } = useAuth();
-
-  if (user?.role === "support") return <Navigate to="/promo-codes" replace />;
 
   return (
     <>

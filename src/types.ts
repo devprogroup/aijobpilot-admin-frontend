@@ -229,8 +229,8 @@ export interface EmailTemplate { id:number; name:string; fromName:string; fromEm
 export type EmailTemplatePayload = Omit<EmailTemplate, "id">
 export type FaqScope = "public" | "private" | null;
 export interface ManagedFaq { id: number; question: string; answer: string; scope: FaqScope; sortOrder: number; isActive: boolean; dateTime: string }
-export type AdminUserRole = "super_admin" | "support" | "technical";
-export interface AdminUser { id:number; email:string; name:string|null; role:AdminUserRole; status:"active"|"inactive"; promocodeBalance:number; createdAt:string }
+export type AdminUserRole = "super_admin" | "technical";
+export interface AdminUser { id:number; email:string; name:string|null; role:AdminUserRole; status:"active"|"inactive"; createdAt:string }
 export type EmailStatusFilter = "all" | "available" | "consumed" | "expired";
 export interface AdminEmailSummary {
   id: number;
@@ -256,19 +256,6 @@ export interface InboundEmailSummary extends AdminEmailSummary {
 export interface InboundEmail extends InboundEmailSummary {
   bodyText: string | null;
   bodyHtml: string | null;
-}
-export interface PromoCode {
-  id: number;
-  code: string;
-  createdAt: string;
-  createdBy: number;
-  createdByEmail: string | null;
-  usedBy: number | null;
-  /** Only returned to technical and super admins. */
-  usedByEmail: string | null;
-  usedAt: string | null;
-  expiresAt: string;
-  status: "active" | "used" | "expired";
 }
 export interface ProviderBalance {
   provider: "deepseek" | "openai" | "2captcha";

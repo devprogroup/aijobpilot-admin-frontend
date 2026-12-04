@@ -19,7 +19,6 @@ import { PaymentsPage } from "./modules/payments/PaymentsPage";
 import { MessagesPage } from "./modules/messages/MessagesPage";
 import { MaintenancePage } from "./modules/maintenance/MaintenancePage";
 import { AccountPage } from "./modules/account/AccountPage";
-import { PromoCodesPage } from "./modules/promo-codes/PromoCodesPage";
 import { LoginPage } from "./auth/LoginPage";
 import { ForgotPasswordPage } from "./auth/ForgotPasswordPage";
 import { SetAdminPasswordPage } from "./auth/SetAdminPasswordPage";
@@ -40,7 +39,6 @@ export default function App() {
       <Route element={<ProtectedLayout />}>
         <Route path="/change-password" element={<Navigate to="/account" replace />} />
         <Route path="/account" element={<AccountPage />} />
-        <Route path="/promo-codes" element={<PromoCodesPage />} />
         <Route element={<PlatformAdminRoute />}>
           {/* Technical admins manage admin users too; the API blocks anything touching super admins. */}
           <Route path="/users/admins" element={<AdminUsersPage />} />

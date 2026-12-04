@@ -169,7 +169,6 @@ export function Sidebar({
   const usersActive = location.pathname.startsWith("/users") || location.pathname.startsWith("/admin-users");
   const [usersOpen, setUsersOpen] = useState(usersActive);
   const dashboardActive = location.pathname.startsWith("/dashboard");
-  const promoCodesActive = location.pathname.startsWith("/promo-codes");
   const contentsActive = location.pathname.startsWith("/contents");
   const settingsActive = location.pathname.startsWith("/settings") ||
     location.pathname.startsWith("/api-keys") ||
@@ -297,12 +296,7 @@ export function Sidebar({
         </Flex>
 
         <VStack align="stretch" gap={collapsed ? "1" : "2"} flex="1" minH="0" overflowY="auto" overflowX="hidden">
-          {user?.role === "support" ? (
-            <NavItem to="/promo-codes" icon={Gift} active={promoCodesActive}>Promo codes</NavItem>
-          ) : <>
           <NavItem to="/dashboard" icon={Activity} active={dashboardActive}>Dashboard</NavItem>
-          {/* Every admin role uses promo codes (support admins get only this link, above). */}
-          <NavItem to="/promo-codes" icon={Gift} active={promoCodesActive}>Promo codes</NavItem>
           {hasPlatformAccess && <NavItem to="/maintenance" icon={CalendarClock} active={maintenanceActive}>Maintenance</NavItem>}
           {hasPlatformAccess && <NavItem to="/ingestion" icon={Download} active={location.pathname.startsWith("/ingestion")}>Ingestion history</NavItem>}
           {hasPlatformAccess && <NavItem to="/logs" icon={ScrollText} active={logsActive}>Service logs</NavItem>}
@@ -321,7 +315,7 @@ export function Sidebar({
 
           <NavGroup icon={Users} label="Users" active={usersActive} open={usersOpen} onOpenChange={setUsersOpen}>
             <ChildLink to="/users/clients" icon={Users}>Clients</ChildLink>
-            {hasPlatformAccess && <ChildLink to="/users/admins" icon={Shield}>Admins</ChildLink>}
+            {user?.role === "super_admin" && <ChildLink to="/users/admins" icon={Shield}>Admins</ChildLink>}
           </NavGroup>
           {user?.role === "super_admin" && <NavItem to="/wallets" icon={Wallet} active={paymentsActive}>Wallets</NavItem>}
           {hasPlatformAccess && <NavGroup icon={Settings} label="Settings" active={settingsActive} open={settingsOpen} onOpenChange={setSettingsOpen}>
@@ -338,7 +332,6 @@ export function Sidebar({
             </NavGroup>
           </NavGroup>}
           <NavItem to="/messages" icon={Mail} active={messagesActive}>Messages</NavItem>
-          </>}
         </VStack>
 
         <Box
@@ -350,7 +343,7 @@ export function Sidebar({
           p={collapsed ? "0" : "3"}
           pt={collapsed ? "3" : undefined}
         >
-          <NavLink to={user?.role === "support" ? "/promo-codes" : "/account"} onClick={onClose} aria-label="Account" title={collapsed ? user?.name || user?.email || "Admin account" : undefined} style={{ textDecoration: "none" }}>
+          <NavLink to="/account" onClick={onClose} aria-label="Account" title={collapsed ? user?.name || user?.email || "Admin account" : undefined} style={{ textDecoration: "none" }}>
             <Flex align="center" justify={collapsed ? "center" : undefined} gap="3" borderRadius="xl" px={collapsed ? "0" : "1"} py={collapsed ? "0" : "1.5"} bg={location.pathname.startsWith("/account") ? "whiteAlpha.100" : "transparent"} _hover={{ bg: "whiteAlpha.200" }} transition="background .15s, color .15s">
               <Flex h="10" w="10" flexShrink="0" align="center" justify="center" borderRadius="xl" bg="#b7e4c7" color="#19382b" fontSize="sm" fontWeight="bold" textTransform="uppercase">
                 {user?.name?.trim().charAt(0) || user?.email.charAt(0) || "A"}
