@@ -52,6 +52,8 @@ export interface Pagination { page:number; pageSize:number; total:number; totalP
 /** One day of job ingestion (admin-backend routes/ingestion.ts): jobs added as new jobs that day. */
 export interface IngestionDay { day:string; ingested:number; /** application site id -> jobs; sites without any are absent */ bySite:Record<string, number> }
 export interface IngestionSite { id:number; name:string }
+/** Jobs ingested in the last hours, in total and per site (most first). */
+export interface IngestionSummary { hours:number; ingested:number; bySite:{ site:string; ingested:number }[] }
 export interface CrawledJobRow { id:number; createdAt:string; title:string; company:string; status:string; crawlerName:string; crawlerType:string }
 export type CreateCrawlerPayload =
   | { kind:"company"; name:string; crawlerTypeId:number; config:Record<string,unknown>; stopSignalData?:string }

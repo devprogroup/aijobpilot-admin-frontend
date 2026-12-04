@@ -63,6 +63,7 @@ import type {
   Pagination,
   IngestionDay,
   IngestionSite,
+  IngestionSummary,
 } from "./types";
 
 /** A crawler's admin routes: job crawlers on /crawlers, company crawlers on /company-crawlers. */
@@ -187,7 +188,7 @@ export const api = {
   applicationStatusSummary: (from: string, to: string) =>
     request<ApplicationStatusSummary>(`/applications/status-summary?${new URLSearchParams({ from, to })}`),
   ingestionSummary: (hours = 24) =>
-    request<{ hours: number; ingested: number }>(`/ingestion/summary?hours=${hours}`),
+    request<IngestionSummary>(`/ingestion/summary?hours=${hours}`),
   ingestionHistory: (page = 1) =>
     request<{ days: IngestionDay[]; sites: IngestionSite[]; /** UTC "HH:mm" each day starts at */ dayStartsAt: string; pagination: Pagination }>(`/ingestion/history?page=${page}`),
   crawlerSummary: (from: string, to: string) =>
