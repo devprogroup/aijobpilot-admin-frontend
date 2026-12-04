@@ -52,7 +52,6 @@ export function ServiceLogsPage() {
     return () => { active = false; };
   }, [serviceId, date, revision]);
 
-  if (user?.role === "support") return <Navigate to="/dashboard" replace />;
 
   return (
     <>
