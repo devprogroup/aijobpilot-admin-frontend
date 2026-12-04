@@ -10,11 +10,12 @@ const dayLabel = (day: string) =>
     .format(new Date(`${day}T00:00:00Z`));
 
 /**
- * Ingestion history: the jobs ats-engine added as new jobs each day (in this browser's time zone),
- * in total and per application site, newest day first (admin-backend routes/ingestion.ts).
+ * Ingestion history: the jobs ats-engine added as new jobs each day, in total and per application
+ * site, newest day first (admin-backend routes/ingestion.ts). A day starts at the first crawler run
+ * time (UTC), so it holds one crawler pass.
  */
 export function IngestionHistoryPage() {
-  const [data, setData] = useState<{ days: IngestionDay[]; sites: IngestionSite[]; timeZone: string; pagination: Pagination } | null>(null);
+  const [data, setData] = useState<{ days: IngestionDay[]; sites: IngestionSite[]; dayStartsAt: string; pagination: Pagination } | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -39,7 +40,7 @@ export function IngestionHistoryPage() {
     <Flex as="header" justify="space-between" align="center" gap="4" mb="8" wrap="wrap">
       <Box>
         <Text as="h1" fontSize="3xl" fontWeight="bold">Ingestion history</Text>
-        <Text color="gray.500">New jobs added each day, per site{data ? ` (days in ${data.timeZone})` : ""}.</Text>
+        <Text color="gray.500">New jobs added each day, per site.{data ? ` A day runs from ${data.dayStartsAt} UTC, the first crawler run, to ${data.dayStartsAt} UTC the next day.` : ""}</Text>
       </Box>
       <Button variant="outline" disabled={loading} onClick={() => setRevision((value) => value + 1)}>Refresh</Button>
     </Flex>

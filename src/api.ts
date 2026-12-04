@@ -188,8 +188,8 @@ export const api = {
     request<ApplicationStatusSummary>(`/applications/status-summary?${new URLSearchParams({ from, to })}`),
   ingestionSummary: (hours = 24) =>
     request<{ hours: number; ingested: number }>(`/ingestion/summary?hours=${hours}`),
-  ingestionHistory: (page = 1, timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC") =>
-    request<{ days: IngestionDay[]; sites: IngestionSite[]; timeZone: string; pagination: Pagination }>(`/ingestion/history?${new URLSearchParams({ page: String(page), timeZone })}`),
+  ingestionHistory: (page = 1) =>
+    request<{ days: IngestionDay[]; sites: IngestionSite[]; /** UTC "HH:mm" each day starts at */ dayStartsAt: string; pagination: Pagination }>(`/ingestion/history?page=${page}`),
   crawlerSummary: (from: string, to: string) =>
     request<CrawlerSummary>(`/crawlers/summary?${new URLSearchParams({ from, to })}`),
   applicationSites: () => request<{ applicationSites: ApplicationSite[] }>("/application-sites"),

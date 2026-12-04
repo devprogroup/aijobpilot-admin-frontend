@@ -390,10 +390,10 @@ function RunningCrawlers({ running }: { running: NonNullable<CrawlerSummary["run
 }
 
 /** Jobs ats-engine added as new jobs in the last 24 hours (Ingestion history has them per day). */
-function JobIngestionSection({ ingested }: { ingested: number | null }) {
+function JobIngestionCard({ ingested }: { ingested: number | null }) {
   return (
-    <Box mb="8" {...cardStyle}>
-      <Flex align="center" justify="space-between" gap="3">
+    <Box {...cardStyle}>
+      <Flex align="center" justify="space-between" gap="3" mb="4">
         <Flex align="center" gap="3">
           <Flex h="10" w="10" align="center" justify="center" borderRadius="xl" bg="green.50" color="green.700">
             <Icon as={Download} boxSize="5" />
@@ -403,13 +403,11 @@ function JobIngestionSection({ ingested }: { ingested: number | null }) {
             <Text fontSize="xs" color="gray.400">New jobs added in the last 24 hours</Text>
           </Box>
         </Flex>
-        <Flex align="center" gap="4">
-          <Text fontSize="3xl" fontWeight="bold" fontVariantNumeric="tabular-nums">{ingested === null ? "—" : ingested.toLocaleString()}</Text>
-          <Link to="/ingestion" style={{ textDecoration: "none" }}>
-            <Button size="sm" variant="outline">View history</Button>
-          </Link>
-        </Flex>
+        <Link to="/ingestion" style={{ textDecoration: "none" }}>
+          <Button size="sm" variant="outline">View history</Button>
+        </Link>
       </Flex>
+      <Text fontSize="4xl" fontWeight="bold" fontVariantNumeric="tabular-nums">{ingested === null ? "—" : ingested.toLocaleString()}</Text>
     </Box>
   );
 }
@@ -817,15 +815,22 @@ export function DashboardPage() {
         </Flex>
       </Flex>
 
-      <JobIngestionSection ingested={jobsIngested} />
+      <Grid mb="8" templateColumns={{ base: "1fr", lg: "repeat(3, 1fr)" }} gap="4" alignItems="start">
+        <Box {...cardStyle}>
+          <Flex align="center" gap="3" mb="2">
+            <Flex h="10" w="10" align="center" justify="center" borderRadius="xl" bg="blue.50" color="blue.600">
+              <Icon as={WalletCards} boxSize="5" />
+            </Flex>
+            <Box>
+              <Text fontWeight="bold">Provider balances</Text>
+              <Text fontSize="xs" color="gray.400">Current API credit</Text>
+            </Box>
+          </Flex>
+          <BalanceRow provider="deepseek" balance={deepSeekBalance} loading={deepSeekLoading} />
+          {/* <BalanceRow provider="openai" balance={openAiBalance} loading={openAiLoading} /> */}
+          <BalanceRow provider="2captcha" balance={twoCaptchaBalance} loading={twoCaptchaLoading} />
+        </Box>
 
-      <ApplicationStatusSection summary={applicationSummary} />
-
-      {hasCrawlerPages && <CrawlerSummarySection summary={crawlerSummary} />}
-
-      <SystemMetricsSection metrics={systemMetrics} />
-
-      <Grid templateColumns={{ base: "1fr", lg: "repeat(2, 1fr)" }} gap="4" alignItems="start">
         <Box {...cardStyle}>
           <Flex align="center" justify="space-between" gap="3" mb="2">
             <Flex align="center" gap="3">
@@ -868,21 +873,15 @@ export function DashboardPage() {
           })}
         </Box>
 
-        <Box {...cardStyle}>
-          <Flex align="center" gap="3" mb="2">
-            <Flex h="10" w="10" align="center" justify="center" borderRadius="xl" bg="blue.50" color="blue.600">
-              <Icon as={WalletCards} boxSize="5" />
-            </Flex>
-            <Box>
-              <Text fontWeight="bold">Provider balances</Text>
-              <Text fontSize="xs" color="gray.400">Current API credit</Text>
-            </Box>
-          </Flex>
-          <BalanceRow provider="deepseek" balance={deepSeekBalance} loading={deepSeekLoading} />
-          {/* <BalanceRow provider="openai" balance={openAiBalance} loading={openAiLoading} /> */}
-          <BalanceRow provider="2captcha" balance={twoCaptchaBalance} loading={twoCaptchaLoading} />
-        </Box>
+        <JobIngestionCard ingested={jobsIngested} />
       </Grid>
+
+      <ApplicationStatusSection summary={applicationSummary} />
+
+      {hasCrawlerPages && <CrawlerSummarySection summary={crawlerSummary} />}
+
+      <SystemMetricsSection metrics={systemMetrics} />
+
     </>
   );
 }
