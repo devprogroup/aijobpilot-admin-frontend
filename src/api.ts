@@ -1,19 +1,9 @@
 import type {
   CreditTransactionType,
   ApplicationStatusSummary,
-  CrawlerSummary,
   PromoCode,
   ApplicationSite,
   ApplicationSitePayload,
-  Crawler,
-  CrawlerKind,
-  ManualUpload,
-  CrawlerRunProgress,
-  CrawledJobRow,
-  CrawlerType,
-  CrawlerTypePayload,
-  CreateCrawlerPayload,
-  UpdateCrawlerPayload,
   User,
   UserDetails,
   UserAccessHistory,
@@ -66,8 +56,6 @@ import type {
   IngestionSummary,
 } from "./types";
 
-/** A crawler's admin routes: job crawlers on /crawlers, company crawlers on /company-crawlers. */
-const crawlerBase = (kind: CrawlerKind) => (kind === "company" ? "/company-crawlers" : "/crawlers");
 const base = import.meta.env.VITE_API_URL || "http://localhost:4100/api";
 const ADMIN_TOKEN_KEY = "jobpilot.adminToken";
 /** A /imgs/<file> company logo, served by the admin API next to /api. */
@@ -191,8 +179,6 @@ export const api = {
     request<IngestionSummary>(`/ingestion/summary?hours=${hours}`),
   ingestionHistory: (page = 1) =>
     request<{ days: IngestionDay[]; sites: IngestionSite[]; /** UTC "HH:mm" each day starts at */ dayStartsAt: string; pagination: Pagination }>(`/ingestion/history?page=${page}`),
-  crawlerSummary: (from: string, to: string) =>
-    request<CrawlerSummary>(`/crawlers/summary?${new URLSearchParams({ from, to })}`),
   applicationSites: () => request<{ applicationSites: ApplicationSite[] }>("/application-sites"),
   createApplicationSite: (payload: ApplicationSitePayload) =>
     request<{ applicationSite: ApplicationSite }>("/application-sites", { method: "POST", body: JSON.stringify(payload) }),
@@ -255,57 +241,6 @@ export const api = {
   addPaymentWallet: (address: string) => request<{ wallet: AdminDepositAddress }>("/payments", { method: "POST", body: JSON.stringify({ address }) }),
   syncPaymentWalletBalance: (id: number) => request<{ wallet: AdminDepositAddress }>(`/payments/${id}/sync-balance`, { method: "POST" }),
   deletePaymentWallet: (id: number) => request<void>(`/payments/${id}`, { method: "DELETE" }),
-  /** One kind, or both: company crawlers first (crawler-backend runs them first), then job crawlers. */
-  crawlers: async (kind?: CrawlerKind): Promise<{ crawlers: Crawler[] }> => {
-    if (kind) return request<{ crawlers: Crawler[] }>(crawlerBase(kind));
-    const [company, job] = await Promise.all([
-      request<{ crawlers: Crawler[] }>("/company-crawlers"),
-      request<{ crawlers: Crawler[] }>("/crawlers"),
-    ]);
-    return { crawlers: [...company.crawlers, ...job.crawlers] };
-  },
-  crawler: (id: number, kind: CrawlerKind = "job") => request<{ crawler: Crawler }>(`${crawlerBase(kind)}/${id}`),
-  crawledJobs: (
-    page: number,
-    filters: { pageSize?: number; status?: string; crawlerId?: number; crawlerType?: string; crawlerRunId?: number } = {},
-  ) => {
-    const params: Record<string, string> = { page: String(page), pageSize: String(filters.pageSize ?? 25) };
-    if (filters.status) params.status = filters.status;
-    if (filters.crawlerId) params.crawlerId = String(filters.crawlerId);
-    if (filters.crawlerType) params.crawlerType = filters.crawlerType;
-    if (filters.crawlerRunId) params.crawlerRunId = String(filters.crawlerRunId);
-    return request<{ crawledJobs: CrawledJobRow[]; pagination: { page: number; pageSize: number; total: number; totalPages: number } }>(
-      `/crawlers/crawled-jobs?${new URLSearchParams(params)}`,
-    );
-  },
-  crawlerRunLog: (crawlerId: number, runId: string, kind: CrawlerKind = "job") =>
-    request<{ content: string }>(`${crawlerBase(kind)}/${crawlerId}/bot-runs/${encodeURIComponent(runId)}/log`),
-  crawlerRunProgress: (crawlerId: number, runId: string, kind: CrawlerKind = "job") =>
-    request<{ progress: CrawlerRunProgress }>(`${crawlerBase(kind)}/${crawlerId}/bot-runs/${encodeURIComponent(runId)}/progress`),
-  updateCrawler: (id: number, payload: UpdateCrawlerPayload, kind: CrawlerKind = "job") =>
-    request<{ crawler: Crawler }>(`${crawlerBase(kind)}/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    }),
-  toggleCrawler: (id: number, active: boolean, kind: CrawlerKind = "job") =>
-    request(`${crawlerBase(kind)}/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ active }),
-    }),
-  /** Both kinds: crawler-backend runs the company crawlers first. */
-  runAllCrawlers: () =>
-    request<{ queued: number }>("/crawlers/run-all", { method: "POST" }),
-  queueCrawler: (id: number, kind: CrawlerKind = "job") =>
-    request<{ crawler: Crawler }>(`${crawlerBase(kind)}/${id}/run`, { method: "POST" }),
-  deleteCrawler: (id: number, kind: CrawlerKind = "job") =>
-    request<void>(`${crawlerBase(kind)}/${id}`, { method: "DELETE" }),
-  manualUploads: (page = 1) =>
-    request<{ uploads: ManualUpload[]; pagination: Pagination }>(`/crawlers/manual-uploads?page=${page}`),
-  uploadCrawledJobs: (jobs: unknown[]) =>
-    request<{ crawlerRunId: number; count: number }>("/crawlers/crawled-jobs", {
-      method: "POST",
-      body: JSON.stringify({ jobs }),
-    }),
   companies: (page: number, filters: { pageSize?: number; name?: string; board?: string; unnamed?: boolean } = {}) => {
     const params: Record<string, string> = { page: String(page), pageSize: String(filters.pageSize ?? 25) };
     if (filters.name) params.name = filters.name;
@@ -322,25 +257,6 @@ export const api = {
     request<{ company: AdminCompany; jobsNamed: number }>(`/companies/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
   deleteCompany: (id: number) =>
     request<{ deleted: boolean; jobsUnlinked: number }>(`/companies/${id}`, { method: "DELETE" }),
-  crawlerTypes: () =>
-    request<{ crawlerTypes: CrawlerType[] }>("/crawler-types"),
-  createCrawler: ({ kind, ...payload }: CreateCrawlerPayload) =>
-    request<{ crawler: Crawler }>(crawlerBase(kind), {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  createCrawlerType: (payload: CrawlerTypePayload) =>
-    request<{ crawlerType: CrawlerType }>("/crawler-types", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  updateCrawlerType: (id: number, payload: CrawlerTypePayload) =>
-    request<{ crawlerType: CrawlerType }>(`/crawler-types/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    }),
-  deleteCrawlerType: (id: number) =>
-    request<void>(`/crawler-types/${id}`, { method: "DELETE" }),
   users: () => request<{ users: User[] }>("/users"),
   sendUserMessage: (payload: { recipient: "all" | "user"; userId?: number; title: string; content: string; variant: "info" | "success" | "warning" | "error"; level: "normal" | "important" }) =>
     request<{ sent: number }>("/messages", { method: "POST", body: JSON.stringify(payload) }),
