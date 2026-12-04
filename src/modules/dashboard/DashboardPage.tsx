@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Box, Button, Flex, Grid, Icon, Spinner, Text } from "@chakra-ui/react";
 import { AlertTriangle, Bot, ChevronDown, Download, ChevronLeft, ChevronRight, Cpu, HardDrive, MemoryStick, Network, RefreshCw, Send, Server, Trash2, WalletCards } from "lucide-react";
 import { api } from "../../api";
-import type { AppConfig, ApplicationStatusSummary, CrawlerSummary, ProviderBalance, RunningApplication, ServiceHealth, SystemMetrics } from "../../types";
+import type { AppConfig, ApplicationStatusSummary, CrawlerSummary, IngestionSummary, ProviderBalance, RunningApplication, ServiceHealth, SystemMetrics } from "../../types";
 import { dateFilterRange, todayDateInput } from "../../services/date-filter";
 import { hasCrawlerPages } from "../../crawler-fleet";
 import { Link } from "react-router-dom";
@@ -25,20 +25,23 @@ type SettlingStatus = {
   periods: [string, string][];
   multiplier: number | null;
   active: boolean;
+  /** The active period's end ("HH:mm" UTC); null when none is active. */
+  endsAt: string | null;
   configured: boolean;
 };
 
-function isSettlingPeriodActive(periods: [string, string][], now = new Date()): boolean {
+/** The settling period on now, if any. */
+function activeSettlingPeriod(periods: [string, string][], now = new Date()): [string, string] | null {
   const secondsNow = now.getUTCHours() * 3600 + now.getUTCMinutes() * 60 + now.getUTCSeconds();
   const seconds = (time: string) => {
     const [hours, minutes, secondsPart] = time.split(":").map(Number);
     return hours! * 3600 + minutes! * 60 + secondsPart!;
   };
-  return periods.some(([from, to]) => {
+  return periods.find(([from, to]) => {
     const start = seconds(from);
     const end = seconds(to);
     return start <= end ? secondsNow >= start && secondsNow < end : secondsNow >= start || secondsNow < end;
-  });
+  }) ?? null;
 }
 
 function readSettlingStatus(settings: AppConfig[]): SettlingStatus {
@@ -59,10 +62,12 @@ function readSettlingStatus(settings: AppConfig[]): SettlingStatus {
   }
   const parsedMultiplier = Number(values.get("SETTLING_PERIOD_MULTIPLIER"));
   const validMultiplier = Number.isFinite(parsedMultiplier) && parsedMultiplier > 0;
+  const active = activeSettlingPeriod(periods);
   return {
     periods,
     multiplier: validMultiplier ? parsedMultiplier : null,
-    active: isSettlingPeriodActive(periods),
+    active: active !== null,
+    endsAt: active ? active[1].slice(0, 5) : null,
     configured: validPeriods && validMultiplier,
   };
 }
@@ -389,25 +394,60 @@ function RunningCrawlers({ running }: { running: NonNullable<CrawlerSummary["run
   );
 }
 
-/** Jobs ats-engine added as new jobs in the last 24 hours (Ingestion history has them per day). */
-function JobIngestionCard({ ingested }: { ingested: number | null }) {
+/** A dashboard card's header: icon, title, subtitle and something on the right. */
+function CardHeader({ icon, iconBg, iconColor, title, subtitle, aside }: {
+  icon: typeof Server;
+  iconBg: string;
+  iconColor: string;
+  title: string;
+  subtitle: string;
+  aside?: ReactNode;
+}) {
+  return (
+    <Flex align="center" justify="space-between" gap="3" mb="3">
+      <Flex align="center" gap="3" minW="0">
+        <Flex h="10" w="10" flexShrink={0} align="center" justify="center" borderRadius="xl" bg={iconBg} color={iconColor}>
+          <Icon as={icon} boxSize="5" />
+        </Flex>
+        <Box minW="0">
+          <Text fontWeight="bold">{title}</Text>
+          <Text fontSize="xs" color="gray.400" lineClamp={1}>{subtitle}</Text>
+        </Box>
+      </Flex>
+      {aside}
+    </Flex>
+  );
+}
+
+/** How many sites the jobs-ingested card lists; the rest are summed as "Other sites". */
+const INGESTION_TOP_SITES = 4;
+
+/** Jobs ats-engine added as new jobs in the last 24 hours, with the sites that brought the most
+ * (Ingestion history has them per day). */
+function JobIngestionCard({ summary }: { summary: IngestionSummary | null }) {
+  const top = summary?.bySite.slice(0, INGESTION_TOP_SITES) ?? [];
+  const rest = summary?.bySite.slice(INGESTION_TOP_SITES).reduce((sum, row) => sum + row.ingested, 0) ?? 0;
+  const rows = rest ? [...top, { site: "Other sites", ingested: rest }] : top;
   return (
     <Box {...cardStyle}>
-      <Flex align="center" justify="space-between" gap="3" mb="4">
-        <Flex align="center" gap="3">
-          <Flex h="10" w="10" align="center" justify="center" borderRadius="xl" bg="green.50" color="green.700">
-            <Icon as={Download} boxSize="5" />
-          </Flex>
-          <Box>
-            <Text fontWeight="bold">Jobs ingested</Text>
-            <Text fontSize="xs" color="gray.400">New jobs added in the last 24 hours</Text>
-          </Box>
+      <CardHeader
+        icon={Download}
+        iconBg="green.50"
+        iconColor="green.700"
+        title="Jobs ingested"
+        subtitle="New jobs in the last 24 hours"
+        aside={<Link to="/ingestion" style={{ textDecoration: "none" }}><Button size="xs" variant="outline">History</Button></Link>}
+      />
+      <Text fontSize="4xl" fontWeight="bold" lineHeight="1.1" fontVariantNumeric="tabular-nums" pb="3">
+        {summary ? summary.ingested.toLocaleString() : "—"}
+      </Text>
+      {rows.map((row) => (
+        <Flex key={row.site} align="center" justify="space-between" gap="3" py="2" borderTop="1px solid" borderColor="gray.100">
+          <Text fontSize="sm" color="gray.600" lineClamp={1}>{row.site}</Text>
+          <Text fontSize="sm" fontWeight="semibold" fontVariantNumeric="tabular-nums">{row.ingested.toLocaleString()}</Text>
         </Flex>
-        <Link to="/ingestion" style={{ textDecoration: "none" }}>
-          <Button size="sm" variant="outline">View history</Button>
-        </Link>
-      </Flex>
-      <Text fontSize="4xl" fontWeight="bold" fontVariantNumeric="tabular-nums">{ingested === null ? "—" : ingested.toLocaleString()}</Text>
+      ))}
+      {summary && !rows.length && <Text fontSize="sm" color="gray.400">No new jobs in the last 24 hours.</Text>}
     </Box>
   );
 }
@@ -604,7 +644,7 @@ export function DashboardPage() {
     useState<ProviderBalance | null>(null);
   const [applicationSummary, setApplicationSummary] = useState<ApplicationStatusSummary | null>(null);
   const [crawlerSummary, setCrawlerSummary] = useState<CrawlerSummary | null>(null);
-  const [jobsIngested, setJobsIngested] = useState<number | null>(null);
+  const [jobsIngested, setJobsIngested] = useState<IngestionSummary | null>(null);
   const [systemMetrics, setSystemMetrics] = useState<SystemMetrics | null>(null);
   const [settlingStatus, setSettlingStatus] = useState<SettlingStatus | null>(null);
   const [cleanupRunning, setCleanupRunning] = useState(false);
@@ -694,7 +734,7 @@ export function DashboardPage() {
   }, []);
 
   const loadJobsIngested = useCallback(async () => {
-    try { setJobsIngested((await api.ingestionSummary(24)).ingested); }
+    try { setJobsIngested(await api.ingestionSummary(24)); }
     catch { setJobsIngested(null); }
   }, []);
 
@@ -780,21 +820,16 @@ export function DashboardPage() {
               : "Checking service availability"}
           </Text>
         </Box>
-          {settlingStatus && (
-            <Box minW="0" maxW="2xl" borderRadius="xl" border="1px solid" borderColor={settlingStatus.active || !settlingStatus.periods.length || !settlingStatus.configured ? "orange.200" : "blue.200"} bg={settlingStatus.active || !settlingStatus.periods.length || !settlingStatus.configured ? "orange.50" : "blue.50"} px="4" py="3">
+          {/* Only while a settling period is on (re-read with the rest every 15 s). */}
+          {settlingStatus?.active && (
+            <Box minW="0" maxW="2xl" borderRadius="xl" border="1px solid" borderColor="orange.200" bg="orange.50" px="4" py="3">
               <Flex align="start" gap="3">
-                <Icon as={AlertTriangle} mt="0.5" color={settlingStatus.active || !settlingStatus.periods.length || !settlingStatus.configured ? "orange.600" : "blue.600"} />
+                <Icon as={AlertTriangle} mt="0.5" color="orange.600" />
                 <Box>
-                  <Text fontWeight="bold">
-                    {settlingStatus.active ? "Settling period active" : settlingStatus.periods.length ? "Application settling periods" : "No settling periods configured"}
-                  </Text>
+                  <Text fontWeight="bold">Settling period active</Text>
                   <Text mt="1" fontSize="sm" color="gray.700">
-                    {settlingStatus.periods.length
-                      ? `${settlingStatus.periods.map(([from, to]) => `${from}–${to} UTC`).join(", ")} · ${settlingStatus.multiplier ?? "?"}× application pricing`
-                      : "Applications are charged at their standard price until UTC windows are configured."}
+                    {[settlingStatus.endsAt && `Until ${settlingStatus.endsAt} UTC`, settlingStatus.multiplier && `${settlingStatus.multiplier}× application pricing`].filter(Boolean).join(" · ")}
                   </Text>
-                  {!settlingStatus.configured && <Text mt="1" fontSize="xs" color="orange.800">Settling period settings are missing or invalid. Update them in App settings.</Text>}
-                  {!settlingStatus.periods.length && <Link to="/settings" style={{ color: "#9a3412", fontSize: "12px", fontWeight: 600, textDecoration: "none" }}>Configure settling periods</Link>}
                 </Box>
               </Flex>
             </Box>
@@ -815,65 +850,42 @@ export function DashboardPage() {
         </Flex>
       </Flex>
 
-      <Grid mb="8" templateColumns={{ base: "1fr", lg: "repeat(3, 1fr)" }} gap="4" alignItems="start">
+      <Grid mb="8" templateColumns={{ base: "1fr", lg: "repeat(3, 1fr)" }} gap="4" alignItems="stretch">
         <Box {...cardStyle}>
-          <Flex align="center" gap="3" mb="2">
-            <Flex h="10" w="10" align="center" justify="center" borderRadius="xl" bg="blue.50" color="blue.600">
-              <Icon as={WalletCards} boxSize="5" />
-            </Flex>
-            <Box>
-              <Text fontWeight="bold">Provider balances</Text>
-              <Text fontSize="xs" color="gray.400">Current API credit</Text>
-            </Box>
-          </Flex>
+          <CardHeader icon={WalletCards} iconBg="blue.50" iconColor="blue.600" title="Provider balances" subtitle="Current API credit" />
           <BalanceRow provider="deepseek" balance={deepSeekBalance} loading={deepSeekLoading} />
           {/* <BalanceRow provider="openai" balance={openAiBalance} loading={openAiLoading} /> */}
           <BalanceRow provider="2captcha" balance={twoCaptchaBalance} loading={twoCaptchaLoading} />
         </Box>
 
         <Box {...cardStyle}>
-          <Flex align="center" justify="space-between" gap="3" mb="2">
-            <Flex align="center" gap="3">
-              <Flex
-                h="10"
-                w="10"
-                align="center"
-                justify="center"
-                borderRadius="xl"
-                bg={allRunning ? "green.50" : "red.50"}
-                color={allRunning ? "green.700" : "red.600"}
-              >
-                <Icon as={Server} boxSize="5" />
-              </Flex>
-              <Text fontWeight="bold">Service availability</Text>
-            </Flex>
-            <Text fontSize="sm" color="gray.500">
+          <CardHeader
+            icon={Server}
+            iconBg={allRunning ? "green.50" : "red.50"}
+            iconColor={allRunning ? "green.700" : "red.600"}
+            title="Service availability"
+            subtitle={services.length ? `Checked ${new Date(Math.max(...services.map((service) => new Date(service.checkedAt).getTime()))).toLocaleTimeString()}` : "Waiting for health checks"}
+            aside={<Text fontSize="sm" fontWeight="semibold" color={allRunning ? "green.700" : "red.600"}>
               {services.length ? `${running} of ${serviceDefinitions.length} running` : "Checking..."}
-            </Text>
-          </Flex>
+            </Text>}
+          />
           {serviceDefinitions.map((definition) => {
             const service = services.find((item) => item.id === definition.id);
-            const loading = serviceLoading[definition.id];
+            const loading = serviceLoading[definition.id] && !service;
+            const tone = loading ? "gray" : service?.running ? "green" : "red";
             return (
-              <StatusRow
-                key={definition.id}
-                title={definition.name}
-                note={service ? `Checked ${new Date(service.checkedAt).toLocaleTimeString()}` : "Waiting for health check"}
-              >
-                <Flex align="center" gap="2" fontSize="xs" fontWeight="bold" color={service?.running ? "green.700" : "red.600"}>
-                  {loading ? (
-                    <Spinner size="xs" />
-                  ) : (
-                    <Box h="2" w="2" borderRadius="full" bg={service?.running ? "green.400" : "red.400"} />
-                  )}
-                  {loading && !service ? "CHECKING" : service?.running ? "RUNNING" : "UNAVAILABLE"}
+              <Flex key={definition.id} align="center" justify="space-between" gap="3" py="2" borderTop="1px solid" borderColor="gray.100">
+                <Text fontSize="sm" fontWeight="medium">{definition.name}</Text>
+                <Flex align="center" gap="1.5" px="2" py="0.5" borderRadius="full" bg={`${tone}.50`} color={`${tone}.700`} fontSize="xs" fontWeight="semibold">
+                  {loading ? <Spinner size="xs" /> : <Box h="1.5" w="1.5" borderRadius="full" bg={`${tone}.500`} />}
+                  {loading ? "Checking" : service?.running ? "Running" : "Unavailable"}
                 </Flex>
-              </StatusRow>
+              </Flex>
             );
           })}
         </Box>
 
-        <JobIngestionCard ingested={jobsIngested} />
+        <JobIngestionCard summary={jobsIngested} />
       </Grid>
 
       <ApplicationStatusSection summary={applicationSummary} />
