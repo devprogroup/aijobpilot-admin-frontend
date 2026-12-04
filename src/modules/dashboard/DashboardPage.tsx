@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Box, Button, Flex, Grid, Icon, Spinner, Text } from "@chakra-ui/react";
-import { AlertTriangle, Bot, ChevronDown, ChevronLeft, ChevronRight, Cpu, HardDrive, MemoryStick, Network, RefreshCw, Send, Server, Trash2, WalletCards } from "lucide-react";
+import { AlertTriangle, Bot, ChevronDown, Download, ChevronLeft, ChevronRight, Cpu, HardDrive, MemoryStick, Network, RefreshCw, Send, Server, Trash2, WalletCards } from "lucide-react";
 import { api } from "../../api";
 import type { AppConfig, ApplicationStatusSummary, CrawlerSummary, ProviderBalance, RunningApplication, ServiceHealth, SystemMetrics } from "../../types";
 import { dateFilterRange, todayDateInput } from "../../services/date-filter";
@@ -389,6 +389,31 @@ function RunningCrawlers({ running }: { running: NonNullable<CrawlerSummary["run
   );
 }
 
+/** Jobs ats-engine added as new jobs in the last 24 hours (Ingestion history has them per day). */
+function JobIngestionSection({ ingested }: { ingested: number | null }) {
+  return (
+    <Box mb="8" {...cardStyle}>
+      <Flex align="center" justify="space-between" gap="3">
+        <Flex align="center" gap="3">
+          <Flex h="10" w="10" align="center" justify="center" borderRadius="xl" bg="green.50" color="green.700">
+            <Icon as={Download} boxSize="5" />
+          </Flex>
+          <Box>
+            <Text fontWeight="bold">Jobs ingested</Text>
+            <Text fontSize="xs" color="gray.400">New jobs added in the last 24 hours</Text>
+          </Box>
+        </Flex>
+        <Flex align="center" gap="4">
+          <Text fontSize="3xl" fontWeight="bold" fontVariantNumeric="tabular-nums">{ingested === null ? "—" : ingested.toLocaleString()}</Text>
+          <Link to="/ingestion" style={{ textDecoration: "none" }}>
+            <Button size="sm" variant="outline">View history</Button>
+          </Link>
+        </Flex>
+      </Flex>
+    </Box>
+  );
+}
+
 function CrawlerSummarySection({ summary }: { summary: CrawlerSummary | null }) {
   const total = summary?.total;
   const [tableOpen, setTableOpen] = useState(false);
@@ -581,6 +606,7 @@ export function DashboardPage() {
     useState<ProviderBalance | null>(null);
   const [applicationSummary, setApplicationSummary] = useState<ApplicationStatusSummary | null>(null);
   const [crawlerSummary, setCrawlerSummary] = useState<CrawlerSummary | null>(null);
+  const [jobsIngested, setJobsIngested] = useState<number | null>(null);
   const [systemMetrics, setSystemMetrics] = useState<SystemMetrics | null>(null);
   const [settlingStatus, setSettlingStatus] = useState<SettlingStatus | null>(null);
   const [cleanupRunning, setCleanupRunning] = useState(false);
@@ -669,6 +695,11 @@ export function DashboardPage() {
     catch { setCrawlerSummary(null); }
   }, []);
 
+  const loadJobsIngested = useCallback(async () => {
+    try { setJobsIngested((await api.ingestionSummary(24)).ingested); }
+    catch { setJobsIngested(null); }
+  }, []);
+
   const loadSettlingStatus = useCallback(async () => {
     try { setSettlingStatus(readSettlingStatus((await api.settings()).settings)); }
     catch { setSettlingStatus(null); }
@@ -699,7 +730,8 @@ export function DashboardPage() {
     void loadSettlingStatus();
     void loadApplicationSummary();
     void loadCrawlerSummary();
-  }, [loadApplicationSummary, loadCrawlerSummary, loadDeepSeekBalance, loadServices, loadSettlingStatus, loadSystemMetrics, loadTwoCaptchaBalance]);
+    void loadJobsIngested();
+  }, [loadApplicationSummary, loadCrawlerSummary, loadJobsIngested, loadDeepSeekBalance, loadServices, loadSettlingStatus, loadSystemMetrics, loadTwoCaptchaBalance]);
   useEffect(() => {
     refresh();
     const timer = window.setInterval(refresh, 15000);
@@ -784,6 +816,8 @@ export function DashboardPage() {
           {cleanupMessage && <Text maxW="sm" textAlign="right" fontSize="xs" color={cleanupMessage.toLowerCase().includes("cleanup:") || cleanupMessage.toLowerCase().includes("failed") ? "red.600" : "gray.500"}>{cleanupMessage}</Text>}
         </Flex>
       </Flex>
+
+      <JobIngestionSection ingested={jobsIngested} />
 
       <ApplicationStatusSection summary={applicationSummary} />
 

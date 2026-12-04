@@ -61,6 +61,8 @@ import type {
   CompanyJob,
   CompanyPayload,
   Pagination,
+  IngestionDay,
+  IngestionSite,
 } from "./types";
 
 /** A crawler's admin routes: job crawlers on /crawlers, company crawlers on /company-crawlers. */
@@ -184,6 +186,10 @@ export const api = {
     request<{ ok: true }>("/applications/worker/wake", { method: "POST" }),
   applicationStatusSummary: (from: string, to: string) =>
     request<ApplicationStatusSummary>(`/applications/status-summary?${new URLSearchParams({ from, to })}`),
+  ingestionSummary: (hours = 24) =>
+    request<{ hours: number; ingested: number }>(`/ingestion/summary?hours=${hours}`),
+  ingestionHistory: (page = 1, timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC") =>
+    request<{ days: IngestionDay[]; sites: IngestionSite[]; timeZone: string; pagination: Pagination }>(`/ingestion/history?${new URLSearchParams({ page: String(page), timeZone })}`),
   crawlerSummary: (from: string, to: string) =>
     request<CrawlerSummary>(`/crawlers/summary?${new URLSearchParams({ from, to })}`),
   applicationSites: () => request<{ applicationSites: ApplicationSite[] }>("/application-sites"),

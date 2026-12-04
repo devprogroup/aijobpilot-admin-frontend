@@ -37,6 +37,7 @@ import {
   Sparkles,
   Upload,
   MessagesSquare,
+  Download,
   Inbox,
   Settings,
   ScrollText,
@@ -318,6 +319,7 @@ export function Sidebar({
           {/* Every admin role uses promo codes (support admins get only this link, above). */}
           <NavItem to="/promo-codes" icon={Gift} active={promoCodesActive}>Promo codes</NavItem>
           {hasPlatformAccess && <NavItem to="/maintenance" icon={CalendarClock} active={maintenanceActive}>Maintenance</NavItem>}
+          {hasPlatformAccess && <NavItem to="/ingestion" icon={Download} active={location.pathname.startsWith("/ingestion")}>Ingestion history</NavItem>}
           {hasPlatformAccess && <NavItem to="/logs" icon={ScrollText} active={logsActive}>Service logs</NavItem>}
           {hasPlatformAccess && <NavGroup icon={Inbox} label="Emails" active={emailsActive} open={emailsOpen} onOpenChange={setEmailsOpen}>
             <ChildLink to="/emails/admin" icon={Mail}>Admin Emails</ChildLink>

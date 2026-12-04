@@ -16,6 +16,7 @@ import { UsersPage } from "./modules/users/UsersPage";
 import { UserDetailsPage } from "./modules/users/UserDetailsPage";
 import { ProfileDetailsPage } from "./modules/users/ProfileDetailsPage";
 import { DashboardPage } from "./modules/dashboard/DashboardPage";
+import { IngestionHistoryPage } from "./modules/ingestion/IngestionHistoryPage";
 import { ConstantsPage } from "./modules/settings/ConstantsPage";
 import { ModelsPage } from "./modules/settings/ModelsPage";
 import { BonusPlansPage } from "./modules/settings/BonusPlansPage";
@@ -72,6 +73,7 @@ export default function App() {
           <Route path="/crawlers/manual-uploads" element={<ManualUploadsPage />} />
           </>}
           <Route path="/companies" element={<CompaniesPage />} />
+          <Route path="/ingestion" element={<IngestionHistoryPage />} />
           <Route path="/companies/unknown" element={<Navigate to="/companies" replace />} />
           <Route path="/applications/sites" element={<ApplicationSitesPage />} />
           <Route path="/applications/all" element={<AllApplicationsPage />} />

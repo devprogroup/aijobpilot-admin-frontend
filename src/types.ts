@@ -49,6 +49,9 @@ export interface CompanyJob { id:number; url:string; positionName:string|null; c
 /** logo: an image URL to download, the current /imgs/<file> path, or blank to clear. */
 export interface CompanyPayload { name?:string|null; url?:string|null; logo?:string|null }
 export interface Pagination { page:number; pageSize:number; total:number; totalPages:number }
+/** One day of job ingestion (admin-backend routes/ingestion.ts): jobs added as new jobs that day. */
+export interface IngestionDay { day:string; ingested:number; /** application site id -> jobs; sites without any are absent */ bySite:Record<string, number> }
+export interface IngestionSite { id:number; name:string }
 export interface CrawledJobRow { id:number; createdAt:string; title:string; company:string; status:string; crawlerName:string; crawlerType:string }
 export type CreateCrawlerPayload =
   | { kind:"company"; name:string; crawlerTypeId:number; config:Record<string,unknown>; stopSignalData?:string }
