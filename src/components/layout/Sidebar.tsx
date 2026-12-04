@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
+import { hasCrawledJobPages, hasCrawlerPages } from "../../crawler-fleet";
 
 const ChakraRouterLink = chakra(Link);
 
@@ -323,17 +324,18 @@ export function Sidebar({
             <ChildLink to="/emails/inbound" icon={Inbox}>Inbound Emails</ChildLink>
           </NavGroup>}
           {hasPlatformAccess && <>
-          <NavGroup icon={Bot} label="Crawlers" active={crawlerActive} open={crawlersOpen} onOpenChange={setCrawlersOpen}>
+          {/* Production's crawler fleet is on the operator's machine, with its own admin (crawler-fleet.ts). */}
+          {hasCrawlerPages && <NavGroup icon={Bot} label="Crawlers" active={crawlerActive} open={crawlersOpen} onOpenChange={setCrawlersOpen}>
             <ChildLink to="/crawlers/fleets" icon={Boxes}>Crawler fleet</ChildLink>
-            <ChildLink to="/crawlers/crawled-jobs" icon={Briefcase}>Crawled jobs</ChildLink>
-            <ChildLink to="/crawlers/manual-uploads" icon={Upload}>Manual uploads</ChildLink>
+            {hasCrawledJobPages && <ChildLink to="/crawlers/crawled-jobs" icon={Briefcase}>Crawled jobs</ChildLink>}
+            {hasCrawledJobPages && <ChildLink to="/crawlers/manual-uploads" icon={Upload}>Manual uploads</ChildLink>}
             <ChildLink to="/crawlers/settings" icon={Settings}>Crawler settings</ChildLink>
-          </NavGroup>
-          <NavGroup icon={Building2} label="Companies" active={companiesActive} open={companiesOpen} onOpenChange={setCompaniesOpen}>
+          </NavGroup>}
+          {hasCrawlerPages ? <NavGroup icon={Building2} label="Companies" active={companiesActive} open={companiesOpen} onOpenChange={setCompaniesOpen}>
             <ChildLink to="/companies" icon={List} end>All companies</ChildLink>
             <ChildLink to="/companies/crawlers" icon={Bot}>Company crawlers</ChildLink>
             <ChildLink to="/companies/crawler-types" icon={ListTree}>Crawler types</ChildLink>
-          </NavGroup>
+          </NavGroup> : <NavItem to="/companies" icon={Building2} active={companiesActive}>Companies</NavItem>}
           <NavGroup icon={Briefcase} label="Applications" active={applicationsActive} open={applicationsOpen} onOpenChange={setApplicationsOpen}>
             <ChildLink to="/applications/sites" icon={Globe}>Application sites</ChildLink>
             <ChildLink to="/applications/all" icon={List}>All applications</ChildLink>
