@@ -664,6 +664,8 @@ export function DashboardPage() {
         </Flex>
       </Flex>
 
+      <ApplicationStatusSection summary={applicationSummary} />
+
       <Grid mb="8" templateColumns={{ base: "1fr", lg: "repeat(3, 1fr)" }} gap="4" alignItems="stretch">
         <Box {...cardStyle}>
           <CardHeader icon={WalletCards} iconBg="blue.50" iconColor="blue.600" title="Provider balances" subtitle="Current API credit" />
@@ -701,8 +703,6 @@ export function DashboardPage() {
 
         <JobIngestionCard summary={jobsIngested} />
       </Grid>
-
-      <ApplicationStatusSection summary={applicationSummary} />
 
       <SystemMetricsSection metrics={systemMetrics} />
 
