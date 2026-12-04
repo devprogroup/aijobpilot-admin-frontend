@@ -14,7 +14,6 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import {
-  Bot,
   Activity,
   BarChart3,
   Boxes,
@@ -23,7 +22,6 @@ import {
   CalendarClock,
   ChevronDown,
   List,
-  ListTree,
   LogOut,
   Mail,
   Globe,
@@ -35,7 +33,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Sparkles,
-  Upload,
   MessagesSquare,
   Download,
   Inbox,
@@ -47,7 +44,6 @@ import {
 } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
-import { hasCrawledJobPages, hasCrawlerPages } from "../../crawler-fleet";
 
 const ChakraRouterLink = chakra(Link);
 
@@ -168,7 +164,6 @@ export function Sidebar({
   const collapsed = collapsedSetting && !!isDesktop;
   const context = useMemo(() => ({ collapsed, onClose, onExpand: () => onCollapsedChange(false) }), [collapsed, onClose, onCollapsedChange]);
   const hasPlatformAccess = user?.role === "technical" || user?.role === "super_admin";
-  const crawlerActive = location.pathname.startsWith("/crawlers/");
   const applicationsActive = location.pathname.startsWith("/applications");
   const [applicationsOpen, setApplicationsOpen] = useState(applicationsActive);
   const usersActive = location.pathname.startsWith("/users") || location.pathname.startsWith("/admin-users");
@@ -187,18 +182,8 @@ export function Sidebar({
   const maintenanceActive = location.pathname.startsWith("/maintenance");
   const logsActive = location.pathname.startsWith("/logs");
   const emailsActive = location.pathname.startsWith("/emails");
-  const [crawlersOpen, setCrawlersOpen] = useState(crawlerActive);
   const companiesActive = location.pathname.startsWith("/companies");
-  const [companiesOpen, setCompaniesOpen] = useState(companiesActive);
   const [emailsOpen, setEmailsOpen] = useState(emailsActive);
-
-  useEffect(() => {
-    if (crawlerActive) setCrawlersOpen(true);
-  }, [crawlerActive]);
-
-  useEffect(() => {
-    if (companiesActive) setCompaniesOpen(true);
-  }, [companiesActive]);
 
   useEffect(() => {
     if (emailsActive) setEmailsOpen(true);
@@ -326,18 +311,7 @@ export function Sidebar({
             <ChildLink to="/emails/inbound" icon={Inbox}>Inbound Emails</ChildLink>
           </NavGroup>}
           {hasPlatformAccess && <>
-          {/* Production's crawler fleet is on the operator's machine, with its own admin (crawler-fleet.ts). */}
-          {hasCrawlerPages && <NavGroup icon={Bot} label="Crawlers" active={crawlerActive} open={crawlersOpen} onOpenChange={setCrawlersOpen}>
-            <ChildLink to="/crawlers/fleets" icon={Boxes}>Crawler fleet</ChildLink>
-            {hasCrawledJobPages && <ChildLink to="/crawlers/crawled-jobs" icon={Briefcase}>Crawled jobs</ChildLink>}
-            {hasCrawledJobPages && <ChildLink to="/crawlers/manual-uploads" icon={Upload}>Manual uploads</ChildLink>}
-            <ChildLink to="/crawlers/settings" icon={Settings}>Crawler settings</ChildLink>
-          </NavGroup>}
-          {hasCrawlerPages ? <NavGroup icon={Building2} label="Companies" active={companiesActive} open={companiesOpen} onOpenChange={setCompaniesOpen}>
-            <ChildLink to="/companies" icon={List} end>All companies</ChildLink>
-            <ChildLink to="/companies/crawlers" icon={Bot}>Company crawlers</ChildLink>
-            <ChildLink to="/companies/crawler-types" icon={ListTree}>Crawler types</ChildLink>
-          </NavGroup> : <NavItem to="/companies" icon={Building2} active={companiesActive}>Companies</NavItem>}
+          <NavItem to="/companies" icon={Building2} active={companiesActive}>Companies</NavItem>
           <NavGroup icon={Briefcase} label="Applications" active={applicationsActive} open={applicationsOpen} onOpenChange={setApplicationsOpen}>
             <ChildLink to="/applications/sites" icon={Globe}>Application sites</ChildLink>
             <ChildLink to="/applications/all" icon={List}>All applications</ChildLink>
