@@ -28,6 +28,15 @@ import type {
   GoogleApp,
   GoogleAppPayload,
   GoogleAppTokenCheck,
+  ProxyView,
+  ProxyCheck,
+  ProxyPayload,
+  ProxyPrices,
+  ProxySettings,
+  UserProxy,
+  UserProxyFilters,
+  UserProxyCounts,
+  ProfileProxySetting,
   ManagedFaq,
   AdminUser,
   AdminUserRole,
@@ -65,6 +74,19 @@ const setAdminToken = (token: string | null) => {
   else window.localStorage.removeItem(ADMIN_TOKEN_KEY);
 };
 
+/** A request the API refused: its HTTP status and JSON answer (`body.code` names the case where
+ * the API sets one, e.g. "proxy_in_use"). */
+export class ApiError extends Error {
+  status: number;
+  body: Record<string, unknown>;
+  constructor(message: string, status: number, body: Record<string, unknown>) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.body = body;
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const token = getAdminToken();
   const response = await fetch(`${base}${path}`, {
@@ -84,7 +106,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
         window.dispatchEvent(new Event("admin:unauthorized"));
       }
     }
-    throw new Error(body.error || `Request failed (${response.status})`);
+    throw new ApiError(body.error || `Request failed (${response.status})`, response.status, body && typeof body === "object" ? body : {});
   }
   if (response.status === 204) return undefined as T;
   return response.json();
@@ -102,7 +124,7 @@ export const api = {
     return URL.createObjectURL(await response.blob());
   },
   applications: (page: number, filters: ApplicationFilters) =>
-    request<{ applications: AdminApplication[]; total: number; page: number; pageSize: number }>(`/applications?${new URLSearchParams({
+    request<{ applications: AdminApplication[]; total: number; page: number; pageSize: number; locationCredit?: { text: string; url: string } | null }>(`/applications?${new URLSearchParams({
       page: String(page),
       ...(filters.search ? { search: filters.search } : {}),
       ...(filters.from ? { from: filters.from } : {}),
@@ -117,6 +139,10 @@ export const api = {
       ...(filters.source ? { source: filters.source } : {}),
       ...(filters.appliedFrom ? { appliedFrom: filters.appliedFrom } : {}),
       ...(filters.appliedTo ? { appliedTo: filters.appliedTo } : {}),
+      ...(filters.proxy ? { proxy: filters.proxy } : {}),
+      ...(filters.proxyId ? { proxyId: String(filters.proxyId) } : {}),
+      ...(filters.exitCountry ? { exitCountry: filters.exitCountry } : {}),
+      ...(filters.exitVia ? { exitVia: filters.exitVia } : {}),
       ...(filters.sortBy ? { sortBy: filters.sortBy } : {}),
       ...(filters.sortDir ? { sortDir: filters.sortDir } : {}),
     })}`),
@@ -368,6 +394,42 @@ export const api = {
   deleteGoogleApp: (id: number) => request<{ deleted: boolean }>(`/google-apps/${id}`, { method: "DELETE" }),
   checkGoogleAppTokens: (id: number) =>
     request<{ check: GoogleAppTokenCheck }>(`/google-apps/${id}/check-tokens`, { method: "POST" }),
+  /** Applications > Proxies: the common list every user can choose from. */
+  commonProxies: () => request<{ proxies: ProxyView[]; prices: ProxyPrices; settings: ProxySettings }>("/proxies/common"),
+  /** Saves the proxy, then runs the full check on it (about 15 seconds). */
+  createCommonProxy: (payload: ProxyPayload) =>
+    request<{ proxy: ProxyView; test: ProxyCheck }>("/proxies/common", { method: "POST", body: JSON.stringify(payload) }),
+  /** test: the new check when the type, address or login changed, otherwise null. */
+  updateCommonProxy: (id: number, payload: Partial<ProxyPayload>) =>
+    request<{ proxy: ProxyView; test: ProxyCheck | null }>(`/proxies/common/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  testCommonProxy: (id: number) =>
+    request<{ proxy: ProxyView; test: ProxyCheck }>(`/proxies/common/${id}/test`, { method: "POST" }),
+  /** Starts a check of every common proxy that is on; the results arrive on the list. */
+  testAllCommonProxies: () => request<{ started: number }>("/proxies/common/test-all", { method: "POST" }),
+  /** 409 (ApiError, body.code "proxy_in_use", body.profiles) while profiles depend on it, unless force. */
+  deleteCommonProxy: (id: number, force = false) =>
+    request<{ changedProfileIds: number[] }>(`/proxies/common/${id}${force ? "?force=1" : ""}`, { method: "DELETE" }),
+  /** Checks typed-in values; nothing is stored. id: the common proxy being edited, so its stored
+   * password is used when none is sent. */
+  testProxyValues: (payload: Omit<ProxyPayload, "name" | "enabled" | "concurrentCount"> & { id?: number }) =>
+    request<ProxyCheck>("/proxies/test", { method: "POST", body: JSON.stringify(payload) }),
+  userProxies: (page: number, filters: UserProxyFilters = {}) =>
+    request<{ proxies: UserProxy[]; total: number; page: number; pageSize: number; counts: UserProxyCounts }>(`/proxies/users?${new URLSearchParams({
+      page: String(page),
+      ...(filters.userId ? { userId: String(filters.userId) } : {}),
+      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.eligibility ? { eligibility: filters.eligibility } : {}),
+      ...(filters.protocol ? { protocol: filters.protocol } : {}),
+      ...(filters.blocked !== undefined ? { blocked: String(filters.blocked) } : {}),
+      ...(filters.q ? { q: filters.q } : {}),
+    })}`),
+  setUserProxyBlocked: (id: number, blocked: boolean) =>
+    request<{ proxy: UserProxy }>(`/proxies/users/${id}`, { method: "PATCH", body: JSON.stringify({ blocked }) }),
+  testUserProxy: (id: number) =>
+    request<{ proxy: UserProxy; test: ProxyCheck }>(`/proxies/users/${id}/test`, { method: "POST" }),
+  /** One user's proxies and the proxy setting of each of their profiles. */
+  userProxiesByUser: (userId: number) =>
+    request<{ proxies: UserProxy[]; profiles: ProfileProxySetting[] }>(`/proxies/users/by-user/${userId}`),
   emailTemplates: () =>
     request<{ emailTemplates: EmailTemplate[] }>("/email-templates"),
   faqs: () => request<{ faqs: ManagedFaq[] }>("/faqs"),

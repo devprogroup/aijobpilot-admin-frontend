@@ -137,12 +137,21 @@ export interface AdminApplication {
   job?: { id: number; positionName: string | null; companyName: string | null; url: string; company?: { id: number; name: string | null; logo: string | null } | null; applicationSite: { id: number; typeName: string; displayText: string } | null } | null;
   user?: { id: number; name: string | null; username: string } | null;
   profile?: { id: number; name: string | null } | null;
+  /** The proxy the run went through (null / absent: none). proxyName is kept for deleted proxies. */
+  proxyId?: number | null; proxyScope?: "own" | "common" | null; proxyName?: string | null;
+  /** Where the worker's browser went out from: through the profile's proxy, the site VPN or the
+   * server itself, with the address and its place. All null for an extension run or an old row. */
+  exitVia?: "proxy" | "vpn" | "direct" | null; exitIp?: string | null; exitCountry?: string | null; exitLocation?: string | null;
 }
 export interface ApplicationFilters {
   search?: string; from?: string; to?: string; status?: ApplicationStatus;
   applicationSiteId?: number; userId?: number; profileId?: number;
   id?: string; job?: string; company?: string; source?: AdminApplication["source"];
   appliedFrom?: string; appliedTo?: string;
+  /** The proxy the run went through: none / a user's own / a common one, or one proxy by id. */
+  proxy?: "none" | "own" | "common"; proxyId?: number;
+  /** Where the run went out from: a two-letter country code, or how. */
+  exitCountry?: string; exitVia?: "proxy" | "vpn" | "direct";
   sortBy?: ApplicationSortKey; sortDir?: "asc" | "desc";
 }
 export type ApplicationSortKey = "id" | "status" | "job" | "company" | "site" | "source" | "user" | "profile" | "createdAt" | "appliedAt";
@@ -223,6 +232,66 @@ export interface GoogleAppTokenCheck {
 export interface GoogleAppPayload {
   name?: string; clientId?: string; clientSecret?: string; redirectUri?: string | null;
   isActive?: boolean; includesGmailAccess?: boolean; userCount?: number; maxUsers?: number; notes?: string | null;
+}
+/** Applications > Proxies (admin-backend routes/proxies.ts). A proxy's password is never returned. */
+export type ProxyProtocol = "http" | "https" | "socks5" | "socks4";
+export type ProxyEligibility = "unchecked" | "ready" | "warning" | "not_usable";
+export type ProxyIpType = "datacenter" | "mobile" | "isp" | "unknown";
+/** One line of the full check. id: connection, https, exit_ip, stable_ip, parallel, speed,
+ * job_sites, country or ip_type. */
+export interface ProxyCheckLine { id: string; status: "ok" | "warning" | "failed" | "skipped"; text: string }
+/** The result of one full check (about 15 seconds on the server). */
+export interface ProxyCheck {
+  ok: boolean; eligibility: Exclude<ProxyEligibility, "unchecked">;
+  checks: ProxyCheckLine[]; blockedSites: string[];
+  ip: string | null; country: string | null; location: string | null; isp: string | null;
+  ipType: ProxyIpType | null; latencyMs: number | null; error: string | null;
+}
+/** A profile that uses a proxy: fixed on it, or rotating over the list it is in. */
+export interface ProxyUsedBy { profileId: number; userId: number; label: string; mode: "rotating" | "fixed"; /** Set while the profile waits for a usable proxy. */ heldUntil: string | null; /** The profile chose none: it is on the common list because its user is internal. */ byDefault?: boolean }
+export interface ProxyView {
+  id: number;
+  /** "common": the admins' list every user can choose from. "own": a user's proxy. */
+  scope: "own" | "common";
+  name: string; protocol: ProxyProtocol; host: string; port: number;
+  username: string | null; hasPassword: boolean;
+  enabled: boolean;
+  /** Blocked by an admin: no application goes through it. */
+  blocked: boolean;
+  /** Whether the last check could connect at all. */
+  status: "untested" | "ok" | "failing";
+  /** The last full check's verdict. */
+  eligibility: ProxyEligibility;
+  /** Can carry an application right now. */
+  usable: boolean;
+  /** Applications it may carry at once, and how many it is carrying now. */
+  concurrentCount: number; inUse: number;
+  checks: ProxyCheckLine[];
+  /** Site types that refused the proxy in the last full check; rotating profiles skip it for them. */
+  blockedSites: string[];
+  ip: string | null; country: string | null; location: string | null; isp: string | null;
+  ipType: ProxyIpType | null; latencyMs: number | null; error: string | null;
+  lastCheckedAt: string | null; lastFullCheckAt: string | null; lastOkAt: string | null; createdAt: string;
+  usedBy: ProxyUsedBy[];
+}
+/** A user's own proxy with its owner (null when the account is gone). */
+export type UserProxy = ProxyView & { owner: { id: number; name: string | null; username: string | null; email: string | null } | null };
+/** password: left out = keep the stored one, null or "" = no password. */
+export interface ProxyPayload { name: string; protocol: ProxyProtocol; host: string; port: number; username?: string | null; password?: string | null; enabled?: boolean; /** Applications at once (1-200). */ concurrentCount?: number }
+/** The proxy constants (Settings > Constants, PROXY_* keys) as the server reads them. */
+/** The credit line the IP location data's licence asks for, where the data is shown. */
+export interface LocationCredit { text: string; url: string }
+export interface ProxySettings { locationCredit?: LocationCredit | null; maxPerUser: number; testUrl: string; egressIps: string[]; probeUrls: { site: string; url: string }[]; allowedCountries: string[]; requireStableIp: boolean }
+/** Extra price of a submitted application that went through a user's own / a common proxy. */
+export interface ProxyPrices { own: number; common: number }
+export interface UserProxyFilters { userId?: number; status?: ProxyView["status"]; eligibility?: ProxyEligibility; protocol?: ProxyProtocol; blocked?: boolean; q?: string }
+export interface UserProxyCounts { total: number; failing: number; notUsable: number; blocked: number; users: number }
+/** A profile's proxy setting; heldUntil / holdReason while its applications wait for a usable proxy. */
+export interface ProfileProxySetting {
+  profileId: number; label: string; source: "none" | "own" | "common"; mode: "rotating" | "fixed";
+  proxyId: number | null; proxyName: string | null; heldUntil: string | null; holdReason: string | null;
+  /** source is "common" only because the user is internal and the profile chose no proxy. */
+  byDefault?: boolean;
 }
 export interface EmailTemplateParameter { name:string; default?:string }
 export interface EmailTemplate { id:number; name:string; fromName:string; fromEmailId:string; title:string; body:string; parameters:EmailTemplateParameter[] }

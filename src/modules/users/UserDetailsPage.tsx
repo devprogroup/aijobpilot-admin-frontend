@@ -11,6 +11,7 @@ import { UserPaymentHistory } from "./components/UserPaymentHistory";
 import { UserAccessHistory } from "./components/UserAccessHistory";
 import { UserCustomPrompts } from "./components/UserCustomPrompts";
 import { UserUrlSubmissions } from "./components/UserUrlSubmissions";
+import { UserProxies } from "./components/UserProxies";
 import { useAuth } from "../../auth/AuthContext";
 
 const time = (value: string | null) => value ? new Date(value).toLocaleString() : "—";
@@ -120,6 +121,7 @@ export function UserDetailsPage() {
           {!details.profiles.length && <Table.Row><Table.Cell colSpan={canEditClients ? 6 : 5}>No profiles yet.</Table.Cell></Table.Row>}
         </Table.Body></Table.Root>
       </Box>
+      <UserProxies key={`proxies-${id}`} userId={id} />
       <UserCustomPrompts key={`prompts-${id}`} userId={id} />
       <UserUrlSubmissions key={`urls-${id}`} userId={id} />
       <UserPaymentHistory key={id} userId={id} />

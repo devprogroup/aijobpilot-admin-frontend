@@ -25,6 +25,7 @@ import {
   LogOut,
   Mail,
   Globe,
+  Network,
   KeyRound,
   FileText,
   Gift,
@@ -310,6 +311,7 @@ export function Sidebar({
             <ChildLink to="/applications/sites" icon={Globe}>Application sites</ChildLink>
             <ChildLink to="/applications/all" icon={List}>All applications</ChildLink>
             <ChildLink to="/applications/statistics" icon={BarChart3}>Statistics</ChildLink>
+            <ChildLink to="/applications/proxies" icon={Network}>Proxies</ChildLink>
           </NavGroup>
           </>}
 
