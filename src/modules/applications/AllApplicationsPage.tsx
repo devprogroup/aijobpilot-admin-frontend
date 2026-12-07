@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Camera, ChevronsUpDown, FileText, Image as ImageIco
 import { Link } from "react-router-dom";
 import { api } from "../../api";
 import { PagePicker } from "../../components/PagePicker";
-import type { AdminApplication, ApplicationFilterProfile, ApplicationFilterUser, ApplicationSite, ApplicationSortKey, ApplicationStatus } from "../../types";
+import type { AdminApplication, ApplicationFilters, ApplicationFilterProfile, ApplicationFilterUser, ApplicationSite, ApplicationSortKey, ApplicationStatus } from "../../types";
 import { ApplicationLogDialog } from "./components/ApplicationLogDialog";
 import { CompanyLogo, Hint } from "./components/CompanyLogo";
 import { DateRangeFilter } from "./components/DateRangeFilter";
@@ -87,6 +87,7 @@ const COLUMNS: Column[] = [
   { label: "Source", sort: "source" },
   { label: "User", sort: "user" },
   { label: "Profile", sort: "profile" },
+  { label: "Proxy / exit IP" },
   { label: "Created", sort: "createdAt", firstDir: "desc" },
   { label: "Applied", sort: "appliedAt", firstDir: "desc" },
   { label: "Files" },
@@ -145,6 +146,11 @@ export function AllApplicationsPage() {
   const [jobFilter, setJobFilter] = useState("");
   const [companyFilter, setCompanyFilter] = useState("");
   const [sourceFilter, setSourceFilter] = useState<AdminApplication["source"] | "">("");
+  // The proxy the run went through: none, a user's own or a common one.
+  const [proxyFilter, setProxyFilter] = useState<NonNullable<ApplicationFilters["proxy"]> | "">("");
+  // Where the run went out from: a two-letter country code (applied once both letters are typed).
+  const [exitCountry, setExitCountry] = useState("");
+  const exitCountryFilter = exitCountry.length === 2 ? exitCountry : "";
   const [appliedFrom, setAppliedFrom] = useState("");
   const [appliedTo, setAppliedTo] = useState("");
   const [filterUser, setFilterUser] = useState<ApplicationFilterUser | null>(null);
@@ -189,6 +195,8 @@ export function AllApplicationsPage() {
       job: debouncedJob || undefined,
       company: debouncedCompany || undefined,
       source: sourceFilter || undefined,
+      proxy: proxyFilter || undefined,
+      exitCountry: exitCountryFilter || undefined,
       appliedFrom: appliedRange.from,
       appliedTo: appliedRange.to,
     };
@@ -228,7 +236,7 @@ export function AllApplicationsPage() {
       if (active) setError(error instanceof Error ? error.message : "Unable to load applications");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [page, query, from, to, status, applicationSiteId, filterUser, profileId, debouncedId, debouncedJob, debouncedCompany, sourceFilter, appliedFrom, appliedTo, sort, revision]);
+  }, [page, query, from, to, status, applicationSiteId, filterUser, profileId, debouncedId, debouncedJob, debouncedCompany, sourceFilter, proxyFilter, exitCountryFilter, appliedFrom, appliedTo, sort, revision]);
 
   const setSource = async (application: AdminApplication, source: AdminApplication["source"]) => {
     if (source === application.source) return;
@@ -300,7 +308,7 @@ export function AllApplicationsPage() {
   const clearFilters = () => {
     setSearch(""); setQuery(""); setFrom(""); setTo("");
     setStatus(""); setApplicationSiteId(""); setFilterUser(null); setProfileId("");
-    setIdFilter(""); setJobFilter(""); setCompanyFilter(""); setSourceFilter(""); setAppliedFrom(""); setAppliedTo("");
+    setIdFilter(""); setJobFilter(""); setCompanyFilter(""); setSourceFilter(""); setProxyFilter(""); setExitCountry(""); setAppliedFrom(""); setAppliedTo("");
     setSort(DEFAULT_SORT);
     setPage(1);
   };
@@ -367,6 +375,15 @@ export function AllApplicationsPage() {
               <option value="">{filterUser ? "All" : "Choose user"}</option>
               {userProfiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.name || `Profile #${profile.id}`}{profile.isDeleted ? " (deleted)" : ""}</option>)}
             </NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root></Table.ColumnHeader>
+            <Table.ColumnHeader><NativeSelect.Root size="xs" w="24" bg="white"><NativeSelect.Field aria-label="Filter by proxy" value={proxyFilter} onChange={(event) => { setProxyFilter(event.target.value as typeof proxyFilter); setPage(1); }}>
+              <option value="">All</option>
+              <option value="none">No proxy</option>
+              <option value="own">Own</option>
+              <option value="common">Common</option>
+            </NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root>
+              <Input mt="1" size="xs" w="24" bg="white" maxLength={2} aria-label="Filter by exit country" title="Two-letter country the run went out from, e.g. US" placeholder="Country"
+                value={exitCountry} onChange={(event) => { setExitCountry(event.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase()); setPage(1); }} />
+            </Table.ColumnHeader>
             <Table.ColumnHeader><DateRangeFilter label="Created" from={from} to={to} onChange={(start, end) => { setFrom(start); setTo(end); setPage(1); }} /></Table.ColumnHeader>
             <Table.ColumnHeader><DateRangeFilter label="Applied" from={appliedFrom} to={appliedTo} onChange={(start, end) => { setAppliedFrom(start); setAppliedTo(end); setPage(1); }} /></Table.ColumnHeader>
             <Table.ColumnHeader />
@@ -430,13 +447,20 @@ export function AllApplicationsPage() {
             </Table.Cell>
             <Table.Cell>{application.user ? <Truncated text={application.user.name || application.user.username} maxW="32"><Link to={`/users/clients/${application.user.id}`} onClick={(event) => event.stopPropagation()} style={linkStyle}>{application.user.name || application.user.username}</Link></Truncated> : "—"}</Table.Cell>
             <Table.Cell><Truncated text={application.profile?.name || (application.profile ? `Profile #${application.profile.id}` : "—")} maxW="28" /></Table.Cell>
+            <Table.Cell>{application.proxyScope || application.exitVia ? <Box maxW="36">
+              {application.proxyScope
+                ? <Truncated text={`${application.proxyScope === "own" ? "Own" : "Common"} proxy: ${application.proxyName || `#${application.proxyId}`}`} maxW="36">{application.proxyScope === "own" ? "Own" : "Common"} · {application.proxyName || `#${application.proxyId}`}</Truncated>
+                : <Text color="gray.500" title={application.exitVia === "vpn" ? "No profile proxy: through the site's VPN server" : "No proxy: from the server itself"}>{application.exitVia === "vpn" ? "VPN" : "Direct"}</Text>}
+              {application.exitIp && <Text fontFamily="mono" fontSize="11px" color="gray.600" title={`Exit IP ${application.exitIp}`} overflow="hidden" textOverflow="ellipsis" whiteSpace="nowrap">{application.exitIp}</Text>}
+              {(application.exitLocation || application.exitCountry) && <Text fontSize="11px" color="gray.500" title={application.exitLocation || application.exitCountry || undefined} overflow="hidden" textOverflow="ellipsis" whiteSpace="nowrap">{application.exitLocation || application.exitCountry}</Text>}
+            </Box> : <Text color="gray.400">—</Text>}</Table.Cell>
             <Table.Cell><CompactDate value={application.createdAt} /></Table.Cell>
             <Table.Cell><CompactDate value={application.appliedAt} /></Table.Cell>
             <Table.Cell onClick={(event) => event.stopPropagation()}><ApplicationFileLinks application={application} onViewLog={() => setLogApplicationId(application.id)} /></Table.Cell>
           </Table.Row>)}
         </Table.Body>
       </Table.Root></Box>
-      <Flex p="4" justify="space-between" align="center" gap="3" wrap="wrap"><Text fontSize="sm">Page {page} of {pages}</Text><Flex gap="2" align="center"><PagePicker page={page} totalPages={pages} onChange={setPage} disabled={loading || !!error} /><Button size="sm" variant="outline" disabled={loading || !!error || page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={loading || !!error || page >= pages} onClick={() => setPage((value) => value + 1)}>Next</Button></Flex></Flex>
+      <Flex p="4" justify="space-between" align="center" gap="3" wrap="wrap"><Text fontSize="sm">Page {page} of {pages}{result?.locationCredit && <> · <a href={result.locationCredit.url} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>{result.locationCredit.text}</a></>}</Text><Flex gap="2" align="center"><PagePicker page={page} totalPages={pages} onChange={setPage} disabled={loading || !!error} /><Button size="sm" variant="outline" disabled={loading || !!error || page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={loading || !!error || page >= pages} onClick={() => setPage((value) => value + 1)}>Next</Button></Flex></Flex>
     </Box>
     {messageModal && <Dialog.Root open scrollBehavior="inside" onOpenChange={({ open }) => { if (!open) setMessageModal(null); }}>
       <Portal>

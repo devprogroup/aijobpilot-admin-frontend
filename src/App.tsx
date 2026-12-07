@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { ApplicationSitesPage } from "./modules/applications/ApplicationSitesPage";
 import { AllApplicationsPage } from "./modules/applications/AllApplicationsPage";
 import { ApplicationStatisticsPage } from "./modules/applications/ApplicationStatisticsPage";
+import { ProxiesPage } from "./modules/applications/ProxiesPage";
 import { CompaniesPage } from "./modules/companies/CompaniesPage";
 import { UsersPage } from "./modules/users/UsersPage";
 import { UserDetailsPage } from "./modules/users/UserDetailsPage";
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/applications/all" element={<AllApplicationsPage />} />
           <Route path="/applications/failed" element={<Navigate to="/applications/all" replace />} />
           <Route path="/applications/statistics" element={<ApplicationStatisticsPage />} />
+          <Route path="/applications/proxies" element={<ProxiesPage />} />
           <Route path="/applications" element={<Navigate to="/applications/sites" replace />} />
           <Route path="/application-sites" element={<Navigate to="/applications/sites" replace />} />
           <Route path="/settings" element={<Navigate to="/settings/constants" replace />} />
