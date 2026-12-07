@@ -178,6 +178,10 @@ export function CommonProxiesTab() {
             {settings.allowedCountries.length ? <>exit countries <b>{settings.allowedCountries.join(", ")}</b></> : "any exit country"},{" "}
             {settings.requireStableIp ? "needs a stable exit IP" : "only warns about a changing exit IP"} and tries{" "}
             {settings.probeUrls.length} job site {settings.probeUrls.length === 1 ? "page" : "pages"}.
+            {" "}A profile without a proxy choice uses{" "}
+            {settings.internalDefault === "common"
+              ? <><b>the common proxies</b> when its user is internal, and no proxy otherwise.</>
+              : <><b>no proxy</b>: the site's VPN or the server's own address, as before proxy mode.</>}
             {settings.egressIps.length > 0 && <> Our server's IP for providers that allow by IP: <Text as="span" fontFamily="mono">{settings.egressIps.join(", ")}</Text>.</>}
             {settings.locationCredit && <> <a href={settings.locationCredit.url} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>{settings.locationCredit.text}</a>.</>}
           </Text>
@@ -186,7 +190,7 @@ export function CommonProxiesTab() {
           Change these in <Link to="/settings/constants" style={linkStyle}>Settings &rsaquo; Constants</Link>:{" "}
           <Text as="span" fontFamily="mono" fontSize="xs">
             PROXY_USER_EXTRA_PRICE, PROXY_COMMON_EXTRA_PRICE, PROXY_MAX_PER_USER, PROXY_TEST_URL, PROXY_EGRESS_IPS,
-            PROXY_PROBE_URLS, PROXY_ALLOWED_COUNTRIES, PROXY_REQUIRE_STABLE_IP
+            PROXY_PROBE_URLS, PROXY_ALLOWED_COUNTRIES, PROXY_REQUIRE_STABLE_IP, PROXY_INTERNAL_DEFAULT
           </Text>.
         </Text>
       </Box>

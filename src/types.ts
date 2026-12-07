@@ -281,7 +281,7 @@ export interface ProxyPayload { name: string; protocol: ProxyProtocol; host: str
 /** The proxy constants (Settings > Constants, PROXY_* keys) as the server reads them. */
 /** The credit line the IP location data's licence asks for, where the data is shown. */
 export interface LocationCredit { text: string; url: string }
-export interface ProxySettings { locationCredit?: LocationCredit | null; maxPerUser: number; testUrl: string; egressIps: string[]; probeUrls: { site: string; url: string }[]; allowedCountries: string[]; requireStableIp: boolean }
+export interface ProxySettings { locationCredit?: LocationCredit | null; maxPerUser: number; testUrl: string; egressIps: string[]; probeUrls: { site: string; url: string }[]; allowedCountries: string[]; requireStableIp: boolean; internalDefault?: "none" | "common" }
 /** Extra price of a submitted application that went through a user's own / a common proxy. */
 export interface ProxyPrices { own: number; common: number }
 export interface UserProxyFilters { userId?: number; status?: ProxyView["status"]; eligibility?: ProxyEligibility; protocol?: ProxyProtocol; blocked?: boolean; q?: string }
