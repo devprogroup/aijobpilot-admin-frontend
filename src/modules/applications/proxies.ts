@@ -47,9 +47,6 @@ export function verdictText(eligibility: ProxyEligibility, checks: ProxyCheck["c
   return warnings ? `Usable, ${warnings} warning${warnings === 1 ? "" : "s"}` : "Usable, with warnings";
 }
 
-/** "+$0.005": the extra price of a submitted application. */
-export const extraPrice = (value: number) => `+$${Number.isFinite(value) ? String(Number(value.toFixed(6))) : "?"}`;
-
 /** "6 min ago", "2 h ago", "3 days ago"; "never" without a time. */
 export function timeAgo(value: string | null): string {
   if (!value) return "never";

@@ -3,9 +3,10 @@ import { Box, Button, Flex, Table, Text } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../api";
 import type { ProxyPrices, ProxySettings, ProxyView } from "../../../types";
-import { extraPrice, profilesInUse, protocolLabel, proxyErrorMessage } from "../proxies";
+import { profilesInUse, protocolLabel, proxyErrorMessage } from "../proxies";
 import { LastChecked, ProxyAddress, ProxyChecksDialog, ProxyExit, ProxyStatusBadge } from "./ProxyDisplay";
 import { ProxyFormDialog } from "./ProxyFormDialog";
+import { ProxyPricesForm } from "./ProxyPricesForm";
 
 const linkStyle = { color: "#15803d", textDecoration: "underline" } as const;
 const COLUMNS = 9;
@@ -164,17 +165,11 @@ export function CommonProxiesTab() {
         </Flex>
       </Flex>
 
+      {prices && <ProxyPricesForm prices={prices} onSaved={setPrices} />}
+
       <Box mb="5" borderRadius="xl" bg="gray.50" p="4" fontSize="sm" color="gray.700">
-        {prices && (
-          <Text>
-            A submitted application costs <b>{extraPrice(prices.common)}</b> more through a common proxy the profile is
-            fixed on, <b>{extraPrice(prices.commonRotating)}</b> more through a random common proxy, and{" "}
-            <b>{extraPrice(prices.own)}</b> more through a user's own proxy. Nothing is added when the application is not
-            submitted or uses no proxy.
-          </Text>
-        )}
         {settings && (
-          <Text mt={prices ? "2" : "0"}>
+          <Text>
             A user can keep up to <b>{settings.maxPerUser}</b> proxies. The check accepts{" "}
             {settings.allowedCountries.length ? <>exit countries <b>{settings.allowedCountries.join(", ")}</b></> : "any exit country"},{" "}
             {settings.requireStableIp ? "needs a stable exit IP" : "only warns about a changing exit IP"} and tries{" "}
@@ -187,11 +182,11 @@ export function CommonProxiesTab() {
             {settings.locationCredit && <> <a href={settings.locationCredit.url} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>{settings.locationCredit.text}</a>.</>}
           </Text>
         )}
-        <Text mt={prices || settings ? "2" : "0"}>
+        <Text mt={settings ? "2" : "0"}>
           Change these in <Link to="/settings/constants" style={linkStyle}>Settings &rsaquo; Constants</Link>:{" "}
           <Text as="span" fontFamily="mono" fontSize="xs">
-            PROXY_USER_EXTRA_PRICE, PROXY_COMMON_EXTRA_PRICE, PROXY_COMMON_ROTATING_EXTRA_PRICE, PROXY_MAX_PER_USER, PROXY_TEST_URL, PROXY_EGRESS_IPS,
-            PROXY_PROBE_URLS, PROXY_ALLOWED_COUNTRIES, PROXY_REQUIRE_STABLE_IP, PROXY_INTERNAL_DEFAULT
+            PROXY_MAX_PER_USER, PROXY_TEST_URL, PROXY_EGRESS_IPS, PROXY_PROBE_URLS, PROXY_ALLOWED_COUNTRIES,
+            PROXY_REQUIRE_STABLE_IP, PROXY_INTERNAL_DEFAULT
           </Text>.
         </Text>
       </Box>
