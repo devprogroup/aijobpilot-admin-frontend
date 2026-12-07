@@ -167,8 +167,9 @@ export function CommonProxiesTab() {
       <Box mb="5" borderRadius="xl" bg="gray.50" p="4" fontSize="sm" color="gray.700">
         {prices && (
           <Text>
-            A submitted application costs <b>{extraPrice(prices.own)}</b> more through a user's own proxy and{" "}
-            <b>{extraPrice(prices.common)}</b> more through a common proxy. Nothing is added when the application is not
+            A submitted application costs <b>{extraPrice(prices.common)}</b> more through a common proxy the profile is
+            fixed on, <b>{extraPrice(prices.commonRotating)}</b> more through a random common proxy, and{" "}
+            <b>{extraPrice(prices.own)}</b> more through a user's own proxy. Nothing is added when the application is not
             submitted or uses no proxy.
           </Text>
         )}
@@ -189,7 +190,7 @@ export function CommonProxiesTab() {
         <Text mt={prices || settings ? "2" : "0"}>
           Change these in <Link to="/settings/constants" style={linkStyle}>Settings &rsaquo; Constants</Link>:{" "}
           <Text as="span" fontFamily="mono" fontSize="xs">
-            PROXY_USER_EXTRA_PRICE, PROXY_COMMON_EXTRA_PRICE, PROXY_MAX_PER_USER, PROXY_TEST_URL, PROXY_EGRESS_IPS,
+            PROXY_USER_EXTRA_PRICE, PROXY_COMMON_EXTRA_PRICE, PROXY_COMMON_ROTATING_EXTRA_PRICE, PROXY_MAX_PER_USER, PROXY_TEST_URL, PROXY_EGRESS_IPS,
             PROXY_PROBE_URLS, PROXY_ALLOWED_COUNTRIES, PROXY_REQUIRE_STABLE_IP, PROXY_INTERNAL_DEFAULT
           </Text>.
         </Text>

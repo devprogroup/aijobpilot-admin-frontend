@@ -283,7 +283,8 @@ export interface ProxyPayload { name: string; protocol: ProxyProtocol; host: str
 export interface LocationCredit { text: string; url: string }
 export interface ProxySettings { locationCredit?: LocationCredit | null; maxPerUser: number; testUrl: string; egressIps: string[]; probeUrls: { site: string; url: string }[]; allowedCountries: string[]; requireStableIp: boolean; internalDefault?: "none" | "common" }
 /** Extra price of a submitted application that went through a user's own / a common proxy. */
-export interface ProxyPrices { own: number; common: number }
+/** own: a user's own proxy; common: a common proxy the profile is fixed on; commonRotating: the common list, rotating. */
+export interface ProxyPrices { own: number; common: number; commonRotating: number }
 export interface UserProxyFilters { userId?: number; status?: ProxyView["status"]; eligibility?: ProxyEligibility; protocol?: ProxyProtocol; blocked?: boolean; q?: string }
 export interface UserProxyCounts { total: number; failing: number; notUsable: number; blocked: number; users: number }
 /** A profile's proxy setting; heldUntil / holdReason while its applications wait for a usable proxy. */
