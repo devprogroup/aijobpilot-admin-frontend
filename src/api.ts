@@ -194,6 +194,20 @@ export const api = {
     if (!response.ok) throw new Error("Unable to load application screenshot.");
     return URL.createObjectURL(await response.blob());
   },
+  /** The application's tailored resume as an object URL (the request needs the admin token). */
+  applicationTailoredResume: async (applicationId: number) => {
+    const token = getAdminToken();
+    const response = await fetch(`${base}/applications/${applicationId}/tailored-resume`, {
+      credentials: "omit",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (response.status === 401) {
+      setAdminToken(null);
+      window.dispatchEvent(new Event("admin:unauthorized"));
+    }
+    if (!response.ok) throw new Error("Unable to load the tailored resume.");
+    return URL.createObjectURL(await response.blob());
+  },
   failedApplicationStats: (from: string, to: string) =>
     request<{ total: number; /** Of total, the failed rows waiting on the customer (action required). */ needsUser?: number; bySite: { siteName: string; applied: number; failed: number; failedNeedingUser?: number }[]; byStatus: { status: string; count: number; needsUser?: number }[]; runningByMode: { headless: number; headed: number; "chrome-extension": number } }>(`/applications/failed/stats?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}`),
   wakeApplicationWorker: () =>
