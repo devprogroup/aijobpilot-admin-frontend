@@ -134,6 +134,8 @@ export interface AdminApplication {
   source: "auto" | "manual";
   createdAt: string; updatedAt: string; appliedAt: string | null;
   previewScreenshot: string | null; resultScreenshot: string | null; logFilePath: string | null;
+  /** The resume the run tailored for this job (PDF); null when it used the profile's own. */
+  tailoredResume?: string | null;
   job?: { id: number; positionName: string | null; companyName: string | null; url: string; company?: { id: number; name: string | null; logo: string | null } | null; applicationSite: { id: number; typeName: string; displayText: string } | null } | null;
   user?: { id: number; name: string | null; username: string } | null;
   profile?: { id: number; name: string | null } | null;

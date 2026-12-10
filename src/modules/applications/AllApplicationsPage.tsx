@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Box, Button, Dialog, Flex, IconButton, Input, NativeSelect, Portal, Table, Text, chakra } from "@chakra-ui/react";
-import { ArrowDown, ArrowUp, Camera, ChevronsUpDown, FileText, Image as ImageIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, Camera, ChevronsUpDown, FileText, FileUser, Image as ImageIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../api";
 import { PagePicker } from "../../components/PagePicker";
@@ -40,12 +40,26 @@ function openScreenshot(applicationId: number, kind: "preview" | "result") {
   });
 }
 
-// Always three slots, so the icons line up from row to row; a missing file is a dimmed icon.
+// The tailored resume needs the admin token too, so it opens the same way as a screenshot.
+function openTailoredResume(applicationId: number) {
+  const tab = window.open("", "_blank");
+  if (tab) tab.document.title = `Application #${applicationId} tailored resume`;
+  void api.applicationTailoredResume(applicationId).then((url) => {
+    if (tab && !tab.closed) tab.location.href = url;
+    else window.open(url, "_blank");
+  }).catch((error: unknown) => {
+    tab?.close();
+    window.alert(error instanceof Error ? error.message : "Unable to load the tailored resume.");
+  });
+}
+
+// Always four slots, so the icons line up from row to row; a missing file is a dimmed icon.
 function ApplicationFileLinks({ application, onViewLog }: { application: AdminApplication; onViewLog: () => void }) {
   const links = [
     { label: "View log", missing: "No log", icon: FileText, available: Boolean(application.logFilePath), onClick: onViewLog },
     { label: "Before submit screenshot", missing: "No before submit screenshot", icon: Camera, available: Boolean(application.previewScreenshot), onClick: () => openScreenshot(application.id, "preview") },
     { label: "Result screenshot", missing: "No result screenshot", icon: ImageIcon, available: Boolean(application.resultScreenshot), onClick: () => openScreenshot(application.id, "result") },
+    { label: "Tailored resume", missing: "No tailored resume (sent with the profile's resume)", icon: FileUser, available: Boolean(application.tailoredResume), onClick: () => openTailoredResume(application.id) },
   ];
   return (
     <Flex gap="0.5">
