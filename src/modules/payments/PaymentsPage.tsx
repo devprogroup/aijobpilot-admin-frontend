@@ -76,7 +76,11 @@ export function PaymentsPage() {
     finally { setSyncingWalletId(null); }
   };
   const deleteWallet = async (wallet: AdminDepositAddress) => {
-    if (!window.confirm(`Delete wallet ${wallet.address}?`)) return;
+    const balance = Number(wallet.usdtBalance) || 0;
+    const warning = balance > 0
+      ? `\n\nThis wallet still holds ${balance} USDT. Deleting it only removes the address here; move the funds first if you need them.`
+      : "";
+    if (!window.confirm(`Delete wallet ${wallet.address}?${warning}\n\nPast payments to this address are kept.`)) return;
     setError(""); setMessage("");
     try { await api.deletePaymentWallet(wallet.id); setMessage("Wallet deleted."); await load(); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete wallet."); }
