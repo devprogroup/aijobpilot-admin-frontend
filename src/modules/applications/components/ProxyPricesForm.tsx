@@ -4,55 +4,47 @@ import { api } from "../../../api";
 import type { ProxyPrices } from "../../../types";
 import { proxyErrorMessage } from "../proxies";
 
-type Field = keyof ProxyPrices;
-
-const FIELDS: { field: Field; label: string; hint: string }[] = [
-  { field: "own", label: "User's own proxy", hint: "Rotating or fixed, the same price." },
-  { field: "common", label: "Common proxy, fixed", hint: "The profile always uses the one common proxy it chose." },
-  { field: "commonRotating", label: "Common proxy, rotating", hint: "A random working common proxy for each application." },
-];
-
 /** A price as the field shows it: no trailing zeros, at most six decimals. */
 const asText = (value: number) => (Number.isFinite(value) ? String(Number(value.toFixed(6))) : "");
-const toDraft = (prices: ProxyPrices): Record<Field, string> => ({ own: asText(prices.own), common: asText(prices.common), commonRotating: asText(prices.commonRotating) });
 /** Digits with up to six decimals: the credit ledger keeps six. */
 const isPrice = (value: string) => /^\d{1,4}(\.\d{1,6})?$/.test(value.trim());
 
 /**
- * Applications > Proxies > Common proxies: what a submitted application costs extra by the proxy it
- * went through. Saved to app_config (PROXY_USER_EXTRA_PRICE, PROXY_COMMON_EXTRA_PRICE,
- * PROXY_COMMON_ROTATING_EXTRA_PRICE).
+ * Applications > Proxies > Common proxies: what a submitted application costs extra when it went
+ * through a proxy -- one price for the user's own proxy and the common ones, fixed or rotating.
+ * Saved as the `proxy` of app_config APPLICATION_PRICING_DEFAULT (base and tailor are edited under
+ * Settings > Constants).
  */
 export function ProxyPricesForm({ prices, onSaved }: { prices: ProxyPrices; onSaved: (prices: ProxyPrices) => void }) {
-  const [draft, setDraft] = useState(() => toDraft(prices));
+  const [draft, setDraft] = useState(() => asText(prices.own));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
   // A refresh of the page's data shows what is stored now.
-  useEffect(() => { setDraft(toDraft(prices)); }, [prices]);
+  useEffect(() => { setDraft(asText(prices.own)); }, [prices]);
 
-  const stored = toDraft(prices);
-  const changed = FIELDS.some(({ field }) => draft[field].trim() !== stored[field]);
-  const invalid = FIELDS.filter(({ field }) => !isPrice(draft[field])).map(({ field }) => field);
+  const stored = asText(prices.own);
+  const changed = draft.trim() !== stored;
+  const invalid = !isPrice(draft);
 
-  const change = (field: Field, value: string) => {
+  const change = (value: string) => {
     setSaved(false);
     setError("");
-    setDraft((current) => ({ ...current, [field]: value }));
+    setDraft(value);
   };
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if (!changed || invalid.length || saving) return;
+    if (!changed || invalid || saving) return;
     setSaving(true);
     setError("");
     try {
-      const result = await api.updateProxyPrices({ own: Number(draft.own), common: Number(draft.common), commonRotating: Number(draft.commonRotating) });
+      const result = await api.updateProxyPrices({ proxy: Number(draft) });
       onSaved(result.prices);
       setSaved(true);
     } catch (reason) {
-      setError(proxyErrorMessage(reason, "Unable to save the proxy prices."));
+      setError(proxyErrorMessage(reason, "Unable to save the proxy fee."));
     } finally {
       setSaving(false);
     }
@@ -60,46 +52,39 @@ export function ProxyPricesForm({ prices, onSaved }: { prices: ProxyPrices; onSa
 
   return (
     <Box as="form" onSubmit={save} mb="5" borderRadius="2xl" border="1px solid" borderColor="gray.200" bg="white" p="5" aria-labelledby="proxy-prices-title">
-      <Text id="proxy-prices-title" fontWeight="semibold">Proxy prices</Text>
+      <Text id="proxy-prices-title" fontWeight="semibold">Proxy fee</Text>
       <Text mt="1" fontSize="sm" color="gray.600">
-        Added to the price of a submitted application, in USD. Nothing is added when the application is not submitted
-        or uses no proxy.
+        Added to the price of a submitted application that went through a proxy (the user's own or a common one,
+        fixed or rotating), in USD. Nothing is added when the application is not submitted or uses no proxy.
       </Text>
-      <Flex mt="4" gap="4" wrap="wrap" align="flex-start">
-        {FIELDS.map(({ field, label, hint }) => {
-          const bad = invalid.includes(field);
-          return (
-            <Box key={field} flex="1" minW="56">
-              <label htmlFor={`proxy-price-${field}`}>
-                <Text mb="1" fontSize="sm" fontWeight="medium">{label}</Text>
-              </label>
-              <Flex align="center" gap="2">
-                <Text color="gray.500" aria-hidden="true">+$</Text>
-                <Input
-                  id={`proxy-price-${field}`}
-                  fontFamily="mono"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  maxLength={12}
-                  disabled={saving}
-                  aria-invalid={bad}
-                  aria-describedby={`proxy-price-${field}-hint`}
-                  value={draft[field]}
-                  onChange={(event) => change(field, event.target.value)}
-                />
-              </Flex>
-              <Text id={`proxy-price-${field}-hint`} mt="1" fontSize="xs" color={bad ? "red.600" : "gray.500"}>
-                {bad ? "Enter a price such as 0.01 (0 or more, up to six decimals)." : hint}
-              </Text>
-            </Box>
-          );
-        })}
-      </Flex>
+      <Box mt="4" maxW="64">
+        <label htmlFor="proxy-price">
+          <Text mb="1" fontSize="sm" fontWeight="medium">Fee per application</Text>
+        </label>
+        <Flex align="center" gap="2">
+          <Text color="gray.500" aria-hidden="true">+$</Text>
+          <Input
+            id="proxy-price"
+            fontFamily="mono"
+            inputMode="decimal"
+            autoComplete="off"
+            maxLength={12}
+            disabled={saving}
+            aria-invalid={invalid}
+            aria-describedby="proxy-price-hint"
+            value={draft}
+            onChange={(event) => change(event.target.value)}
+          />
+        </Flex>
+        <Text id="proxy-price-hint" mt="1" fontSize="xs" color={invalid ? "red.600" : "gray.500"}>
+          {invalid ? "Enter a price such as 0.003 (0 or more, up to six decimals)." : "The proxy part of APPLICATION_PRICING_DEFAULT."}
+        </Text>
+      </Box>
       <Flex mt="4" gap="3" align="center" wrap="wrap">
-        <Button type="submit" colorPalette="green" loading={saving} disabled={!changed || invalid.length > 0 || saving}>Save prices</Button>
+        <Button type="submit" colorPalette="green" loading={saving} disabled={!changed || invalid || saving}>Save fee</Button>
         <Button type="button" variant="outline" disabled={!changed || saving} onClick={() => { setDraft(stored); setError(""); setSaved(false); }}>Reset</Button>
         {error && <Text role="alert" fontSize="sm" color="red.700">{error}</Text>}
-        {saved && !changed && <Text role="status" fontSize="sm" color="green.700">Saved. Applications submitted from now on use these prices.</Text>}
+        {saved && !changed && <Text role="status" fontSize="sm" color="green.700">Saved. Applications submitted from now on use this fee.</Text>}
       </Flex>
     </Box>
   );
