@@ -2,11 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Button, Flex, Table, Text } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../api";
-import type { ProxyPrices, ProxySettings, ProxyView } from "../../../types";
+import type { ProxySettings, ProxyView } from "../../../types";
 import { profilesInUse, protocolLabel, proxyErrorMessage } from "../proxies";
 import { LastChecked, ProxyAddress, ProxyChecksDialog, ProxyExit, ProxyStatusBadge } from "./ProxyDisplay";
 import { ProxyFormDialog } from "./ProxyFormDialog";
-import { ProxyPricesForm } from "./ProxyPricesForm";
 
 const linkStyle = { color: "#15803d", textDecoration: "underline" } as const;
 const COLUMNS = 9;
@@ -16,7 +15,6 @@ const POLL_MS = 5000;
 /** Applications > Proxies > Common proxies: the list every user can choose from. */
 export function CommonProxiesTab() {
   const [proxies, setProxies] = useState<ProxyView[]>([]);
-  const [prices, setPrices] = useState<ProxyPrices | null>(null);
   const [settings, setSettings] = useState<ProxySettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -36,7 +34,6 @@ export function CommonProxiesTab() {
   const load = useCallback(async () => {
     const result = await api.commonProxies();
     setProxies(result.proxies);
-    setPrices(result.prices);
     setSettings(result.settings);
     return result.proxies;
   }, []);
@@ -164,8 +161,6 @@ export function CommonProxiesTab() {
           <Button colorPalette="green" onClick={() => setAdding(true)}>Add proxy</Button>
         </Flex>
       </Flex>
-
-      {prices && <ProxyPricesForm prices={prices} onSaved={setPrices} />}
 
       <Box mb="5" borderRadius="xl" bg="gray.50" p="4" fontSize="sm" color="gray.700">
         {settings && (
