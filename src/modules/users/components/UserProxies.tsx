@@ -8,9 +8,10 @@ import { LastChecked, ProxyAddress, ProxyChecksDialog, ProxyExit, ProxyProfiles,
 
 const linkStyle = { color: "#15803d", textDecoration: "underline" } as const;
 
-/** "Own proxy, fixed: Home office", "Own proxies, rotating", "No proxy". */
+/** "Own proxy, fixed: Home office", "Own proxies, rotating", "No personal proxy" (the common
+ * proxies when application-backend's USE_COMMON_PROXIES is on). */
 function settingText(profile: ProfileProxySetting): string {
-  if (profile.source === "none") return "No proxy";
+  if (profile.source === "none") return "No personal proxy";
   if (profile.mode === "fixed") return `Own proxy, fixed: ${profile.proxyName ?? (profile.proxyId != null ? `#${profile.proxyId}` : "none chosen")}`;
   return "Own proxies, rotating";
 }
