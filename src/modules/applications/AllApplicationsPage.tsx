@@ -21,7 +21,6 @@ const STATUS_OPTIONS: { value: ApplicationStatus | ""; label: string }[] = [
   { value: "closed", label: "Closed" },
   { value: "shortlisted", label: "Shortlisted" },
   { value: "rejected", label: "Rejected" },
-  { value: "declined", label: "Declined" },
 ];
 
 const linkStyle = { color: "#15803d", textDecoration: "underline" } as const;
