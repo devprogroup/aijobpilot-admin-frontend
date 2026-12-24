@@ -31,7 +31,6 @@ import type {
   ProxyView,
   ProxyCheck,
   ProxyPayload,
-  ProxyPrices,
   ProxySettings,
   UserProxy,
   UserProxyFilters,
@@ -409,10 +408,7 @@ export const api = {
   checkGoogleAppTokens: (id: number) =>
     request<{ check: GoogleAppTokenCheck }>(`/google-apps/${id}/check-tokens`, { method: "POST" }),
   /** Applications > Proxies: the common list every user can choose from. */
-  commonProxies: () => request<{ proxies: ProxyView[]; prices: ProxyPrices; settings: ProxySettings }>("/proxies/common"),
-  /** Saves the three proxy prices; they apply to applications charged from then on. */
-  updateProxyPrices: (prices: ProxyPrices) =>
-    request<{ prices: ProxyPrices }>("/proxies/prices", { method: "PUT", body: JSON.stringify(prices) }),
+  commonProxies: () => request<{ proxies: ProxyView[]; settings: ProxySettings }>("/proxies/common"),
   /** Saves the proxy, then runs the full check on it (about 15 seconds). */
   createCommonProxy: (payload: ProxyPayload) =>
     request<{ proxy: ProxyView; test: ProxyCheck }>("/proxies/common", { method: "POST", body: JSON.stringify(payload) }),

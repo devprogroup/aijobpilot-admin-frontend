@@ -8,12 +8,12 @@ import { LastChecked, ProxyAddress, ProxyChecksDialog, ProxyExit, ProxyProfiles,
 
 const linkStyle = { color: "#15803d", textDecoration: "underline" } as const;
 
-/** "Own proxy, fixed: Home office", "Common proxies, rotating", "No proxy". */
+/** "Own proxy, fixed: Home office", "Own proxies, rotating", "No personal proxy" (the common
+ * proxies when application-backend's USE_COMMON_PROXIES is on). */
 function settingText(profile: ProfileProxySetting): string {
-  if (profile.source === "none") return "No proxy";
-  const list = profile.source === "own" ? "Own" : "Common";
-  if (profile.mode === "fixed") return `${list} proxy, fixed: ${profile.proxyName ?? (profile.proxyId != null ? `#${profile.proxyId}` : "none chosen")}`;
-  return `${list} proxies, rotating${profile.byDefault ? " (default for an internal user)" : ""}`;
+  if (profile.source === "none") return "No personal proxy";
+  if (profile.mode === "fixed") return `Own proxy, fixed: ${profile.proxyName ?? (profile.proxyId != null ? `#${profile.proxyId}` : "none chosen")}`;
+  return "Own proxies, rotating";
 }
 
 /** The client's own proxies (an admin can test or block one, not edit it) and the proxy setting

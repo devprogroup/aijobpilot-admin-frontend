@@ -140,7 +140,7 @@ export function ProxyProfiles({ proxy, limit = 4 }: { proxy: ProxyView; limit?: 
   if (!proxy.usedBy.length) return <Text color="gray.400">None</Text>;
   const shown = proxy.usedBy.slice(0, limit);
   const rest = proxy.usedBy.slice(limit);
-  const describe = (entry: ProxyView["usedBy"][number]) => `${entry.label} (${entry.mode}${entry.byDefault ? ", default" : ""}${entry.heldUntil ? ", waiting" : ""})`;
+  const describe = (entry: ProxyView["usedBy"][number]) => `${entry.label} (${entry.mode}${entry.heldUntil ? ", waiting" : ""})`;
   return (
     <Box fontSize="xs">
       {shown.map((entry) => <Text key={entry.profileId} color={entry.heldUntil ? "orange.700" : undefined}>{describe(entry)}</Text>)}

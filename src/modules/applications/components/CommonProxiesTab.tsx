@@ -2,11 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Button, Flex, Table, Text } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../api";
-import type { ProxyPrices, ProxySettings, ProxyView } from "../../../types";
+import type { ProxySettings, ProxyView } from "../../../types";
 import { profilesInUse, protocolLabel, proxyErrorMessage } from "../proxies";
 import { LastChecked, ProxyAddress, ProxyChecksDialog, ProxyExit, ProxyStatusBadge } from "./ProxyDisplay";
 import { ProxyFormDialog } from "./ProxyFormDialog";
-import { ProxyPricesForm } from "./ProxyPricesForm";
 
 const linkStyle = { color: "#15803d", textDecoration: "underline" } as const;
 const COLUMNS = 9;
@@ -16,7 +15,6 @@ const POLL_MS = 5000;
 /** Applications > Proxies > Common proxies: the list every user can choose from. */
 export function CommonProxiesTab() {
   const [proxies, setProxies] = useState<ProxyView[]>([]);
-  const [prices, setPrices] = useState<ProxyPrices | null>(null);
   const [settings, setSettings] = useState<ProxySettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -36,7 +34,6 @@ export function CommonProxiesTab() {
   const load = useCallback(async () => {
     const result = await api.commonProxies();
     setProxies(result.proxies);
-    setPrices(result.prices);
     setSettings(result.settings);
     return result.proxies;
   }, []);
@@ -165,8 +162,6 @@ export function CommonProxiesTab() {
         </Flex>
       </Flex>
 
-      {prices && <ProxyPricesForm prices={prices} onSaved={setPrices} />}
-
       <Box mb="5" borderRadius="xl" bg="gray.50" p="4" fontSize="sm" color="gray.700">
         {settings && (
           <Text>
@@ -174,10 +169,9 @@ export function CommonProxiesTab() {
             {settings.allowedCountries.length ? <>exit countries <b>{settings.allowedCountries.join(", ")}</b></> : "any exit country"},{" "}
             {settings.requireStableIp ? "needs a stable exit IP" : "only warns about a changing exit IP"} and tries{" "}
             {settings.probeUrls.length} job site {settings.probeUrls.length === 1 ? "page" : "pages"}.
-            {" "}A profile without a proxy choice uses{" "}
-            {settings.internalDefault === "common"
-              ? <><b>the common proxies</b> when its user is internal, and no proxy otherwise.</>
-              : <><b>no proxy</b>: the site's VPN or the server's own address, as before proxy mode.</>}
+            {" "}Common proxies are no profile setting: they are used only when application-backend's .env has{" "}
+            <Text as="span" fontFamily="mono">USE_COMMON_PROXIES=true</Text>, and then every profile not on its own proxy runs on
+            them, rotating.
             {settings.egressIps.length > 0 && <> Our server's IP for providers that allow by IP: <Text as="span" fontFamily="mono">{settings.egressIps.join(", ")}</Text>.</>}
             {settings.locationCredit && <> <a href={settings.locationCredit.url} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>{settings.locationCredit.text}</a>.</>}
           </Text>
@@ -186,7 +180,7 @@ export function CommonProxiesTab() {
           Change these in <Link to="/settings/constants" style={linkStyle}>Settings &rsaquo; Constants</Link>:{" "}
           <Text as="span" fontFamily="mono" fontSize="xs">
             PROXY_MAX_PER_USER, PROXY_TEST_URL, PROXY_EGRESS_IPS, PROXY_PROBE_URLS, PROXY_ALLOWED_COUNTRIES,
-            PROXY_REQUIRE_STABLE_IP, PROXY_INTERNAL_DEFAULT
+            PROXY_REQUIRE_STABLE_IP
           </Text>.
         </Text>
       </Box>

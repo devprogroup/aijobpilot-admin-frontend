@@ -250,7 +250,7 @@ export interface ProxyCheck {
   ipType: ProxyIpType | null; latencyMs: number | null; error: string | null;
 }
 /** A profile that uses a proxy: fixed on it, or rotating over the list it is in. */
-export interface ProxyUsedBy { profileId: number; userId: number; label: string; mode: "rotating" | "fixed"; /** Set while the profile waits for a usable proxy. */ heldUntil: string | null; /** The profile chose none: it is on the common list because its user is internal. */ byDefault?: boolean }
+export interface ProxyUsedBy { profileId: number; userId: number; label: string; mode: "rotating" | "fixed"; /** Set while the profile waits for a usable proxy. */ heldUntil: string | null }
 export interface ProxyView {
   id: number;
   /** "common": the admins' list every user can choose from. "own": a user's proxy. */
@@ -283,18 +283,13 @@ export interface ProxyPayload { name: string; protocol: ProxyProtocol; host: str
 /** The proxy constants (Settings > Constants, PROXY_* keys) as the server reads them. */
 /** The credit line the IP location data's licence asks for, where the data is shown. */
 export interface LocationCredit { text: string; url: string }
-export interface ProxySettings { locationCredit?: LocationCredit | null; maxPerUser: number; testUrl: string; egressIps: string[]; probeUrls: { site: string; url: string }[]; allowedCountries: string[]; requireStableIp: boolean; internalDefault?: "none" | "common" }
-/** Extra price of a submitted application that went through a user's own / a common proxy. */
-/** own: a user's own proxy; common: a common proxy the profile is fixed on; commonRotating: the common list, rotating. */
-export interface ProxyPrices { own: number; common: number; commonRotating: number }
+export interface ProxySettings { locationCredit?: LocationCredit | null; maxPerUser: number; testUrl: string; egressIps: string[]; probeUrls: { site: string; url: string }[]; allowedCountries: string[]; requireStableIp: boolean }
 export interface UserProxyFilters { userId?: number; status?: ProxyView["status"]; eligibility?: ProxyEligibility; protocol?: ProxyProtocol; blocked?: boolean; q?: string }
 export interface UserProxyCounts { total: number; failing: number; notUsable: number; blocked: number; users: number }
 /** A profile's proxy setting; heldUntil / holdReason while its applications wait for a usable proxy. */
 export interface ProfileProxySetting {
-  profileId: number; label: string; source: "none" | "own" | "common"; mode: "rotating" | "fixed";
+  profileId: number; label: string; source: "none" | "own"; mode: "rotating" | "fixed";
   proxyId: number | null; proxyName: string | null; heldUntil: string | null; holdReason: string | null;
-  /** source is "common" only because the user is internal and the profile chose no proxy. */
-  byDefault?: boolean;
 }
 export interface EmailTemplateParameter { name:string; default?:string }
 export interface EmailTemplate { id:number; name:string; fromName:string; fromEmailId:string; title:string; body:string; parameters:EmailTemplateParameter[] }
