@@ -27,8 +27,8 @@ import { useAuth } from "../../auth/AuthContext";
 const PAGE_SIZE = 50;
 /** Fixed widths so the whole table fits a laptop screen and long values are cut, not pushed aside. */
 const COLUMNS: Array<[label: string, width: string, sort?: SortKey]> = [
-  ["Client", "216px", "id"], ["Status", "112px", "status"], ["Credit", "84px", "credit"], ["API balance", "96px", "balance"], ["Profiles", "132px", "profiles"], ["Apps", "76px", "apps"], ["Seen / Joined", "128px", "seen"],
-  ["IP / Location", "176px"], ["Browser / Device", "160px"], ["Fingerprint", "148px"], ["Actions", "106px"],
+  ["Client", "216px", "id"], ["Status", "112px", "status"], ["Credit", "108px", "credit"], ["API balance", "96px", "balance"], ["Profiles", "132px", "profiles"], ["Apps", "76px", "apps"], ["Seen / Joined", "128px", "seen"],
+  ["IP / Location", "176px"], ["Browser / Device", "160px"], ["Fingerprint", "148px"], ["Actions", "80px"],
 ];
 type SortKey = "id" | "status" | "credit" | "balance" | "profiles" | "apps" | "seen";
 type SortDir = "asc" | "desc";
@@ -232,8 +232,11 @@ export function UsersPage() {
                       <option value="active">Active</option><option value="inactive">Inactive</option><option value="suspended">Suspended</option>
                     </NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root>
                   </Table.Cell>
-                  <Table.Cell px="3" py="1" textAlign="right" fontVariantNumeric="tabular-nums" title={String(u.credit)}>
-                    {u.credit.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                  <Table.Cell px="3" py="1" fontVariantNumeric="tabular-nums" title={String(u.credit)}>
+                    <Flex align="center" justify="flex-end" gap="1">
+                      {u.credit.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                      <IconButton aria-label={`Edit credit of ${u.email}`} title="Edit credit" size="2xs" variant="ghost" disabled={!canEditClients || pending !== null} onClick={() => setSelected(u)}><Coins size={13} /></IconButton>
+                    </Flex>
                   </Table.Cell>
                   <Table.Cell px="3" py="1" textAlign="right" fontVariantNumeric="tabular-nums" title="Developer API requests left">
                     {(u.developerApiBalance ?? 0).toLocaleString()}
@@ -276,7 +279,6 @@ export function UsersPage() {
                   </Table.Cell>
                   <Table.Cell px="3" pe="4" py="1">
                     <Flex gap="0.5">
-                      <IconButton aria-label={`Edit credit of ${u.email}`} title="Edit credit" size="2xs" variant="ghost" disabled={!canEditClients || pending !== null} onClick={() => setSelected(u)}><Coins size={13} /></IconButton>
                       <IconButton aria-label={`Update password for ${u.email}`} title="Update password" size="2xs" variant="ghost" disabled={!canEditClients || pending !== null} onClick={() => { setError(""); setMessage(""); setPasswordUser(u); }}><KeyRound size={13} /></IconButton>
                       <IconButton aria-label={`Delete ${u.email}`} title="Delete" size="2xs" variant="ghost" colorPalette="red" disabled={!canEditClients || pending !== null} loading={pending === u.id} onClick={() => void deleteUser(u)}><Trash2 size={13} /></IconButton>
                     </Flex>
