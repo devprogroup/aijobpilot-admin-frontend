@@ -325,7 +325,7 @@ export interface InboundEmail extends InboundEmailSummary {
   bodyHtml: string | null;
 }
 export interface ProviderBalance {
-  provider: "deepseek" | "openai" | "2captcha";
+  provider: "deepseek" | "openai" | "2captcha" | "anticaptcha";
   amount: number | null;
   currency: string;
   error?: string;
