@@ -13,13 +13,14 @@ import {
   Table,
   Text,
 } from "@chakra-ui/react";
-import { ArrowDown, ArrowUp, ChevronsUpDown, Coins, KeyRound, RefreshCw, Search, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Coins, KeyRound, Pencil, RefreshCw, Search, Trash2 } from "lucide-react";
 import { api } from "../../api";
 import { PagePicker } from "../../components/PagePicker";
 import type { User } from "../../types";
 import { FingerprintHoverCard } from "./components/FingerprintHoverCard";
 import { UserStats } from "./components/UserStats";
 import { UserDetailsDialog } from "./components/UserDetailsDialog";
+import { UserApiBalanceDialog } from "./components/UserApiBalanceDialog";
 import { UserPasswordDialog } from "./components/UserPasswordDialog";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
@@ -87,6 +88,7 @@ export function UsersPage() {
   // Null keeps the API's order (newest client first), which also breaks ties: the sort is stable.
   const [sort, setSort] = useState<{ by: SortKey; dir: SortDir } | null>(null);
   const [selected, setSelected] = useState<User | null>(null);
+  const [apiBalanceUser, setApiBalanceUser] = useState<User | null>(null);
   const [passwordUser, setPasswordUser] = useState<User | null>(null);
   const [message, setMessage] = useState("");
 
@@ -239,7 +241,10 @@ export function UsersPage() {
                     </Flex>
                   </Table.Cell>
                   <Table.Cell px="3" py="1" textAlign="right" fontVariantNumeric="tabular-nums" title="Developer API requests left">
-                    {(u.developerApiBalance ?? 0).toLocaleString()}
+                    <Flex align="center" justify="flex-end" gap="1">
+                      {(u.developerApiBalance ?? 0).toLocaleString()}
+                      <IconButton aria-label={`Edit API balance of ${u.email}`} title="Edit API balance" size="2xs" variant="ghost" disabled={!canEditClients || pending !== null} onClick={() => setApiBalanceUser(u)}><Pencil size={12} /></IconButton>
+                    </Flex>
                   </Table.Cell>
                   <Table.Cell px="3" py="1">
                     <Lines
@@ -295,6 +300,10 @@ export function UsersPage() {
       {selected && <UserDetailsDialog user={selected} onClose={() => setSelected(null)} onSaved={(user) => {
         setUsers((values) => values.map((old) => old.id === user.id ? { ...old, ...user } : old));
         setSelected(null);
+      }} />}
+      {apiBalanceUser && <UserApiBalanceDialog user={apiBalanceUser} onClose={() => setApiBalanceUser(null)} onSaved={(user) => {
+        setUsers((values) => values.map((old) => old.id === user.id ? { ...old, ...user } : old));
+        setApiBalanceUser(null);
       }} />}
       {passwordUser && <UserPasswordDialog user={passwordUser} onClose={() => setPasswordUser(null)} onSaved={() => {
         setPasswordUser(null);

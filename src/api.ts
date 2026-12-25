@@ -344,7 +344,7 @@ export const api = {
     const fileName = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? `upload-${submissionId}-${kind}.txt`;
     return { blob: await response.blob(), fileName };
   },
-  updateUser: (id: number, payload: { name?: string | null; credit?: number; isInternal?: boolean; isPremium?: boolean }) =>
+  updateUser: (id: number, payload: { name?: string | null; credit?: number; developerApiBalance?: number; isInternal?: boolean; isPremium?: boolean }) =>
     request<{ user: User }>(`/users/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
   updateUserPassword: (id: number, password: string) =>
     request<{ success: boolean }>(`/users/${id}/password`, { method: "PATCH", body: JSON.stringify({ password }) }),
