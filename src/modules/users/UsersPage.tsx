@@ -27,21 +27,22 @@ import { useAuth } from "../../auth/AuthContext";
 const PAGE_SIZE = 50;
 /** Fixed widths so the whole table fits a laptop screen and long values are cut, not pushed aside. */
 const COLUMNS: Array<[label: string, width: string, sort?: SortKey]> = [
-  ["Client", "216px", "id"], ["Status", "112px", "status"], ["Credit", "84px", "credit"], ["Profiles", "100px", "profiles"], ["Apps", "76px", "apps"], ["Seen / Joined", "128px", "seen"],
+  ["Client", "216px", "id"], ["Status", "112px", "status"], ["Credit", "84px", "credit"], ["API balance", "96px", "balance"], ["Profiles", "132px", "profiles"], ["Apps", "76px", "apps"], ["Seen / Joined", "128px", "seen"],
   ["IP / Location", "176px"], ["Browser / Device", "160px"], ["Fingerprint", "148px"], ["Actions", "106px"],
 ];
-type SortKey = "id" | "status" | "credit" | "profiles" | "apps" | "seen";
+type SortKey = "id" | "status" | "credit" | "balance" | "profiles" | "apps" | "seen";
 type SortDir = "asc" | "desc";
 const SORT_VALUES: Record<SortKey, (user: User) => number | string | null> = {
   id: (user) => user.id,
   status: (user) => user.status,
   credit: (user) => user.credit,
+  balance: (user) => user.developerApiBalance ?? 0,
   profiles: (user) => user.profileIds?.length ?? 0,
   apps: (user) => user._count?.applications ?? 0,
   seen: (user) => user.lastAccess ? new Date(user.lastAccess.at).getTime() : null,
 };
 /** The first click on a header: lowest id and A-Z for status, otherwise the largest or newest first. */
-const FIRST_DIR: Record<SortKey, SortDir> = { id: "asc", status: "asc", credit: "desc", profiles: "desc", apps: "desc", seen: "desc" };
+const FIRST_DIR: Record<SortKey, SortDir> = { id: "asc", status: "asc", credit: "desc", balance: "desc", profiles: "desc", apps: "desc", seen: "desc" };
 const STATUS_COLORS: Record<User["status"], string> = { active: "green.700", inactive: "gray.500", suspended: "red.600" };
 const LINK_STYLE = { color: "#15803d", textDecoration: "underline" };
 
@@ -164,7 +165,7 @@ export function UsersPage() {
     ["Active", users.filter((x) => x.status === "active").length],
     ["Profiles", users.reduce((total, user) => total + (user.profileIds?.length ?? 0), 0)],
     ["Active profiles", users.reduce((total, user) => total + (user.activeProfileIds?.length ?? 0), 0)],
-    ["Applications", users.reduce((total, user) => total + (user._count?.applications ?? 0), 0)],
+    ["Auto bot profiles", users.reduce((total, user) => total + (user.autoBotProfiles ?? 0), 0)],
     ["Shared devices", users.filter((user) => user.lastFingerprint?.otherAccounts).length],
   ];
 
@@ -234,9 +235,12 @@ export function UsersPage() {
                   <Table.Cell px="3" py="1" textAlign="right" fontVariantNumeric="tabular-nums" title={String(u.credit)}>
                     {u.credit.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                   </Table.Cell>
+                  <Table.Cell px="3" py="1" textAlign="right" fontVariantNumeric="tabular-nums" title="Developer API requests left">
+                    {(u.developerApiBalance ?? 0).toLocaleString()}
+                  </Table.Cell>
                   <Table.Cell px="3" py="1">
                     <Lines
-                      top={<>{u.activeProfileIds?.length ?? 0}/{profileIds.length}<Text as="span" color="gray.500">active</Text></>}
+                      top={<>{u.activeProfileIds?.length ?? 0}/{profileIds.length}<Text as="span" color="gray.500">active</Text>{(u.autoBotProfiles ?? 0) > 0 && <Text as="span" color="gray.500" title="Profiles with the auto bot set up"> · {u.autoBotProfiles} auto</Text>}</>}
                       bottom={profileIds.length > 0 && <>
                         {profileIds.slice(0, 2).map((id, index) => <span key={id}>{index > 0 && " "}<Link to={`/users/clients/${u.id}/profiles/${id}`} aria-label={`View profile #${id}`} style={LINK_STYLE}>#{id}</Link></span>)}
                         {profileIds.length > 2 && <> <Link to={`/users/clients/${u.id}`} style={LINK_STYLE}>+{profileIds.length - 2}</Link></>}
