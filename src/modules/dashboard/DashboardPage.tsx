@@ -381,6 +381,7 @@ const providerLabels: Record<ProviderBalance["provider"], string> = {
   deepseek: "DeepSeek",
   openai: "OpenAI",
   "2captcha": "2Captcha",
+  anticaptcha: "Anti-Captcha",
 };
 
 function BalanceRow({ provider, balance, loading }: {
@@ -410,12 +411,15 @@ export function DashboardPage() {
   const [deepSeekLoading, setDeepSeekLoading] = useState(true);
   const [openAiLoading, setOpenAiLoading] = useState(true);
   const [twoCaptchaLoading, setTwoCaptchaLoading] = useState(true);
+  const [antiCaptchaLoading, setAntiCaptchaLoading] = useState(true);
   const [deepSeekBalance, setDeepSeekBalance] =
     useState<ProviderBalance | null>(null);
   const [openAiBalance, setOpenAiBalance] = useState<ProviderBalance | null>(
     null,
   );
   const [twoCaptchaBalance, setTwoCaptchaBalance] =
+    useState<ProviderBalance | null>(null);
+  const [antiCaptchaBalance, setAntiCaptchaBalance] =
     useState<ProviderBalance | null>(null);
   const [applicationSummary, setApplicationSummary] = useState<ApplicationStatusSummary | null>(null);
   const [jobsIngested, setJobsIngested] = useState<IngestionSummary | null>(null);
@@ -484,6 +488,24 @@ export function DashboardPage() {
     }
   }, []);
 
+  const loadAntiCaptchaBalance = useCallback(async () => {
+    setAntiCaptchaLoading(true);
+    try {
+      setAntiCaptchaBalance(await api.antiCaptchaBalance());
+    } catch (caught) {
+      setAntiCaptchaBalance({
+        provider: "anticaptcha",
+        amount: null,
+        currency: "USD",
+        updatedAt: new Date().toISOString(),
+        error:
+          caught instanceof Error ? caught.message : "Unable to load balance",
+      });
+    } finally {
+      setAntiCaptchaLoading(false);
+    }
+  }, []);
+
   const loadSystemMetrics = useCallback(async () => {
     try { setSystemMetrics(await api.systemMetrics()); }
     catch { setSystemMetrics(null); }
@@ -522,10 +544,11 @@ export function DashboardPage() {
     void loadServices();
     void loadDeepSeekBalance();
     void loadTwoCaptchaBalance();
+    void loadAntiCaptchaBalance();
     void loadSystemMetrics();
     void loadApplicationSummary();
     void loadJobsIngested();
-  }, [loadApplicationSummary, loadJobsIngested, loadDeepSeekBalance, loadServices, loadSystemMetrics, loadTwoCaptchaBalance]);
+  }, [loadAntiCaptchaBalance, loadApplicationSummary, loadJobsIngested, loadDeepSeekBalance, loadServices, loadSystemMetrics, loadTwoCaptchaBalance]);
   useEffect(() => {
     refresh();
     const timer = window.setInterval(refresh, 15000);
@@ -537,7 +560,8 @@ export function DashboardPage() {
   const refreshing =
     Object.values(serviceLoading).some(Boolean) ||
     deepSeekLoading ||
-    twoCaptchaLoading;
+    twoCaptchaLoading ||
+    antiCaptchaLoading;
 
   return (
     <>
@@ -600,6 +624,7 @@ export function DashboardPage() {
           <BalanceRow provider="deepseek" balance={deepSeekBalance} loading={deepSeekLoading} />
           {/* <BalanceRow provider="openai" balance={openAiBalance} loading={openAiLoading} /> */}
           <BalanceRow provider="2captcha" balance={twoCaptchaBalance} loading={twoCaptchaLoading} />
+          <BalanceRow provider="anticaptcha" balance={antiCaptchaBalance} loading={antiCaptchaLoading} />
         </Box>
 
         <Box {...cardStyle}>

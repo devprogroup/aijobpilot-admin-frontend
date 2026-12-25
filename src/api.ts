@@ -271,6 +271,7 @@ export const api = {
   deepSeekBalance: () => request<ProviderBalance>("/provider-balances/deepseek"),
   openAiBalance: () => request<ProviderBalance>("/provider-balances/openai"),
   twoCaptchaBalance: () => request<ProviderBalance>("/2captcha"),
+  antiCaptchaBalance: () => request<ProviderBalance>("/anticaptcha"),
   paymentSummary: () => request<{ totalBalance: number; currency: "USDT" }>("/payments/summary"),
   paymentDepositAddresses: (page: number, search = "") => request<{ addresses: AdminDepositAddress[]; total: number; page: number; pageSize: number }>(`/payments?${new URLSearchParams({ page: String(page), ...(search ? { search } : {}) })}`),
   addPaymentWallet: (address: string) => request<{ wallet: AdminDepositAddress }>("/payments", { method: "POST", body: JSON.stringify({ address }) }),
