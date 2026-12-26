@@ -168,6 +168,7 @@ export function UsersPage() {
     ["Profiles", users.reduce((total, user) => total + (user.profileIds?.length ?? 0), 0)],
     ["Active profiles", users.reduce((total, user) => total + (user.activeProfileIds?.length ?? 0), 0)],
     ["Auto bot profiles", users.reduce((total, user) => total + (user.autoBotProfiles ?? 0), 0)],
+    ["Active auto bot profiles", users.reduce((total, user) => total + (user.activeAutoBotProfiles ?? 0), 0)],
     ["Shared devices", users.filter((user) => user.lastFingerprint?.otherAccounts).length],
   ];
 
