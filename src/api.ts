@@ -174,9 +174,10 @@ export const api = {
     request<{ profiles: ApplicationFilterProfile[] }>(`/applications/filter-users/${userId}/profiles`),
   retryApplication: (applicationId: number) =>
     request<{ id: number; status: "queued" }>(`/applications/${applicationId}/retry`, { method: "POST" }),
-  setApplicationStatus: (applicationId: number, status: ApplicationStatus) =>
+  setApplicationStatus: (applicationId: number, status: ApplicationStatus, client: { shownToClient?: boolean; clientNote?: string | null } = {}) =>
     // Set to "applied", the client is charged for it once (charged: the amount, 0 when already charged).
-    request<{ id: number; status: ApplicationStatus; charged?: number; balanceAfter?: number | null }>(`/applications/${applicationId}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+    // shownToClient / clientNote: what the client sees of it (left out: unchanged).
+    request<{ id: number; status: ApplicationStatus; clientVisible?: boolean | null; clientNote?: string | null; shownToClient?: boolean; charged?: number; balanceAfter?: number | null }>(`/applications/${applicationId}/status`, { method: "PATCH", body: JSON.stringify({ status, ...client }) }),
   setApplicationSource: (applicationId: number, source: AdminApplication["source"]) =>
     request<{ id: number; source: AdminApplication["source"] }>(`/applications/${applicationId}/source`, { method: "PATCH", body: JSON.stringify({ source }) }),
   applicationLog: (applicationId: number) =>

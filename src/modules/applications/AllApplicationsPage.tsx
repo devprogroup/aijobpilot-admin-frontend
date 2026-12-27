@@ -6,6 +6,7 @@ import { api } from "../../api";
 import { PagePicker } from "../../components/PagePicker";
 import type { AdminApplication, ApplicationFilters, ApplicationFilterProfile, ApplicationFilterUser, ApplicationSite, ApplicationSortKey, ApplicationStatus } from "../../types";
 import { ApplicationLogDialog } from "./components/ApplicationLogDialog";
+import { ApplicationStatusDialog, type ApplicationStatusChange } from "./components/ApplicationStatusDialog";
 import { CompanyLogo, Hint } from "./components/CompanyLogo";
 import { DateRangeFilter } from "./components/DateRangeFilter";
 import { UserFilterCombobox } from "./components/UserFilterCombobox";
@@ -93,6 +94,7 @@ type Column = { label: string; sort?: ApplicationSortKey; firstDir?: "asc" | "de
 const COLUMNS: Column[] = [
   { label: "ID", sort: "id", firstDir: "desc" },
   { label: "Status", sort: "status" },
+  { label: "Client" },
   { label: "Actions" },
   { label: "Job", sort: "job" },
   { label: "Company", sort: "company" },
@@ -142,7 +144,6 @@ export function AllApplicationsPage() {
   // The applications API allows technical and super admins to change source and status.
   const canSetSource = currentAdmin?.role === "super_admin" || currentAdmin?.role === "technical";
   const [sourceBusyId, setSourceBusyId] = useState<number | null>(null);
-  const [statusBusyId, setStatusBusyId] = useState<number | null>(null);
   const [retryBusyId, setRetryBusyId] = useState<number | null>(null);
   const [cancelBusyId, setCancelBusyId] = useState<number | null>(null);
   const [actionError, setActionError] = useState("");
@@ -265,25 +266,17 @@ export function AllApplicationsPage() {
     } finally { setSourceBusyId(null); }
   };
 
-  const changeStatus = async (application: AdminApplication, status: ApplicationStatus) => {
-    if (status === application.status) return;
-    // Marking it applied charges the client like a bot submission (once per application).
-    if (status === "applied" && !window.confirm(`Mark application #${application.id} as applied?
-
-The client is charged for it, as for a submission by the bot (only once per application).`)) return;
-    setActionError(""); setStatusBusyId(application.id);
-    try {
-      await api.setApplicationStatus(application.id, status);
-      setResult((current) => current && {
-        ...current,
-        applications: current.applications.map((entry) => entry.id === application.id ? { ...entry, status } : entry),
-      });
-      setMessageModal((current) => current?.id === application.id ? { ...current, status } : current);
-      setRevision((value) => value + 1);
-    } catch (reason) {
-      setActionError(reason instanceof Error ? reason.message : "Unable to change the application status.");
-    } finally { setStatusBusyId(null); }
+  const [statusDialog, setStatusDialog] = useState<AdminApplication | null>(null);
+  const statusSaved = (application: AdminApplication, change: ApplicationStatusChange) => {
+    setResult((current) => current && {
+      ...current,
+      applications: current.applications.map((entry) => entry.id === application.id ? { ...entry, ...change } : entry),
+    });
+    setMessageModal((current) => current?.id === application.id ? { ...current, ...change } : current);
+    setStatusDialog(null);
+    setRevision((value) => value + 1);
   };
+
 
   const retry = async (application: AdminApplication) => {
     setActionError(""); setRetryBusyId(application.id);
@@ -376,6 +369,7 @@ The client is charged for it, as for a submission by the bot (only once per appl
               {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.value ? option.label : "All"}</option>)}
             </NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root></Table.ColumnHeader>
             <Table.ColumnHeader />
+            <Table.ColumnHeader />
             <Table.ColumnHeader><Input {...filterInputProps} minW="32" aria-label="Filter by job title" placeholder="Job title" value={jobFilter} onChange={(event) => setJobFilter(event.target.value)} /></Table.ColumnHeader>
             <Table.ColumnHeader><Input {...filterInputProps} w="20" aria-label="Filter by company name" placeholder="Company" value={companyFilter} onChange={(event) => setCompanyFilter(event.target.value)} /></Table.ColumnHeader>
             <Table.ColumnHeader><NativeSelect.Root size="xs" w="24" bg="white"><NativeSelect.Field aria-label="Filter by application site" value={applicationSiteId} onChange={(event) => { setApplicationSiteId(event.target.value); setPage(1); }}>
@@ -410,12 +404,15 @@ The client is charged for it, as for a submission by the bot (only once per appl
           {loading || error || !result?.applications.length ? <Table.Row><Table.Cell colSpan={COLUMNS.length} p="8" textAlign="center">{loading ? "Loading applications..." : error ? "Unable to load applications. Use Refresh to retry." : "No applications match your filters."}</Table.Cell></Table.Row> : result.applications.map((application) => <Table.Row key={application.id} cursor="pointer" _hover={{ bg: "gray.50" }} onClick={() => setMessageModal(application)}>
             <Table.Cell whiteSpace="nowrap" onClick={(event) => event.stopPropagation()}>#{application.id}</Table.Cell>
             <Table.Cell onClick={(event) => event.stopPropagation()}>
-              {canSetSource ? <NativeSelect.Root size="xs" w="24" disabled={statusBusyId !== null}>
-                <NativeSelect.Field aria-label={`Status of application #${application.id}`} value={application.status} onChange={(event) => void changeStatus(application, event.target.value as ApplicationStatus)}>
-                  {STATUS_OPTIONS.filter((option) => option.value !== "").map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </NativeSelect.Field>
-                <NativeSelect.Indicator />
-              </NativeSelect.Root> : <Text textTransform="capitalize">{application.status}</Text>}
+              <Flex align="center" gap="2" whiteSpace="nowrap">
+                <Text textTransform="capitalize">{application.status}</Text>
+                {canSetSource && <Button size="2xs" variant="outline" aria-label={`Change application #${application.id}`} onClick={() => setStatusDialog(application)}>Change</Button>}
+              </Flex>
+              {application.clientNote && <Text fontSize="xs" color="gray.500" maxW="44" truncate title={application.clientNote}>Note: {application.clientNote}</Text>}
+            </Table.Cell>
+            <Table.Cell whiteSpace="nowrap" title={application.clientVisible == null ? "By the default rule (failed runs the bot queued that need nothing from the user are hidden)" : "Set by an admin"}>
+              <Text as="span" color={application.shownToClient === false ? "gray.500" : "green.700"} fontWeight="medium">{application.shownToClient === false ? "Hidden" : "Shown"}</Text>
+              {application.clientVisible != null && <Text as="span" color="gray.400" fontSize="xs"> · set</Text>}
             </Table.Cell>
             <Table.Cell onClick={(event) => event.stopPropagation()}>
               {canSetSource && (application.status === "failed" || application.status === "queued") ? (
@@ -516,6 +513,7 @@ The client is charged for it, as for a submission by the bot (only once per appl
         </Dialog.Positioner>
       </Portal>
     </Dialog.Root>}
+    {statusDialog && <ApplicationStatusDialog application={statusDialog} onClose={() => setStatusDialog(null)} onSaved={(change) => statusSaved(statusDialog, change)} />}
     {logApplicationId !== null && <ApplicationLogDialog applicationId={logApplicationId} onClose={() => setLogApplicationId(null)} />}
   </>;
 }
