@@ -144,6 +144,14 @@ export interface AdminApplication {
   /** Where the worker's browser went out from: through the profile's proxy, the site VPN or the
    * server itself, with the address and its place. All null for an extension run or an old row. */
   exitVia?: "proxy" | "vpn" | "direct" | null; exitIp?: string | null; exitCountry?: string | null; exitLocation?: string | null;
+  /** Why a failed application needs the user; null otherwise. */
+  actionRequired?: string | null;
+  /** An admin's choice of whether the client sees it; null keeps the rule (failed bot runs needing nothing are hidden). */
+  clientVisible?: boolean | null;
+  /** Shown to the client under a failed application. */
+  clientNote?: string | null;
+  /** Whether the client sees it now (the admin's choice, else the rule). */
+  shownToClient?: boolean;
 }
 export interface ApplicationFilters {
   search?: string; from?: string; to?: string; status?: ApplicationStatus;
