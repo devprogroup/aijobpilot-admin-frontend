@@ -28,7 +28,7 @@ import { useAuth } from "../../auth/AuthContext";
 const PAGE_SIZE = 50;
 /** Fixed widths so the whole table fits a laptop screen and long values are cut, not pushed aside. */
 const COLUMNS: Array<[label: string, width: string, sort?: SortKey]> = [
-  ["Client", "216px", "id"], ["Status", "112px", "status"], ["Credit", "108px", "credit"], ["API balance", "96px", "balance"], ["Profiles", "196px", "profiles"], ["Apps", "76px", "apps"], ["Seen / Joined", "128px", "seen"],
+  ["Client", "216px", "id"], ["Status", "112px", "status"], ["Credit", "108px", "credit"], ["API balance", "96px", "balance"], ["Profiles (bot/act/all)", "196px", "profiles"], ["Apps", "76px", "apps"], ["Seen / Joined", "128px", "seen"],
   ["IP / Location", "176px"], ["Browser / Device", "160px"], ["Fingerprint", "148px"], ["Actions", "80px"],
 ];
 type SortKey = "id" | "status" | "credit" | "balance" | "profiles" | "apps" | "seen";
@@ -65,6 +65,15 @@ function Lines({ top, bottom, title }: { top: ReactNode; bottom?: ReactNode; tit
     <Flex align="center" gap="1" overflow="hidden" whiteSpace="nowrap">{top}</Flex>
     {bottom && <Text truncate color="gray.500" fontSize="13px">{bottom}</Text>}
   </Box>;
+}
+
+/** "bot / active / all": active profiles with the bot search set, active profiles, all profiles. */
+function ProfileCounts({ bot, active, total }: { bot: number; active: number; total: number }) {
+  return <Text as="span" fontVariantNumeric="tabular-nums" whiteSpace="nowrap">
+    <Text as="span" color="green.700">{bot.toLocaleString()}</Text>
+    <Text as="span" color="gray.400"> / </Text>{active.toLocaleString()}
+    <Text as="span" color="gray.400"> / </Text><Text as="span" color="gray.600">{total.toLocaleString()}</Text>
+  </Text>;
 }
 
 function SharedBadge({ count, palette, title }: { count: number; palette: string; title: string }) {
@@ -162,6 +171,15 @@ export function UsersPage() {
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const currentPage = Math.min(page, pages);
   const visible = shown.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  // Summed over every client the search and filters show (all pages), for the table's Total row.
+  const totals = shown.reduce((sum, user) => ({
+    credit: sum.credit + (user.credit ?? 0),
+    apiBalance: sum.apiBalance + (user.developerApiBalance ?? 0),
+    bot: sum.bot + (user.activeAutoBotProfiles ?? 0),
+    active: sum.active + (user.activeProfileIds?.length ?? 0),
+    profiles: sum.profiles + (user.profileIds?.length ?? 0),
+    applications: sum.applications + (user._count?.applications ?? 0),
+  }), { credit: 0, apiBalance: 0, bot: 0, active: 0, profiles: 0, applications: 0 });
   const stats: [string, number][] = [
     ["Clients", users.length],
     ["Active", users.filter((x) => x.status === "active").length],
@@ -249,8 +267,8 @@ export function UsersPage() {
                   </Table.Cell>
                   <Table.Cell px="3" py="1">
                     <Lines
-                      title={`${u.activeProfileIds?.length ?? 0} of ${profileIds.length} profiles active; ${u.activeAutoBotProfiles ?? 0} of the active ones have the auto bot set up (${u.autoBotProfiles ?? 0} of all)`}
-                      top={<>{u.activeProfileIds?.length ?? 0}<Text as="span" color="gray.500">active {(u.activeProfileIds?.length ?? 0) === 1 ? "profile" : "profiles"}</Text><Text as="span" color="gray.500">({u.activeAutoBotProfiles ?? 0} auto bot set)</Text></>}
+                      title={`${u.activeAutoBotProfiles ?? 0} active with the bot search set / ${u.activeProfileIds?.length ?? 0} active / ${profileIds.length} profiles (${u.autoBotProfiles ?? 0} with the bot search set in all)`}
+                      top={<ProfileCounts bot={u.activeAutoBotProfiles ?? 0} active={u.activeProfileIds?.length ?? 0} total={profileIds.length} />}
                       bottom={profileIds.length > 0 && <>
                         {profileIds.slice(0, 2).map((id, index) => <span key={id}>{index > 0 && " "}<Link to={`/users/clients/${u.id}/profiles/${id}`} aria-label={`View profile #${id}`} style={LINK_STYLE}>#{id}</Link></span>)}
                         {profileIds.length > 2 && <> <Link to={`/users/clients/${u.id}`} style={LINK_STYLE}>+{profileIds.length - 2}</Link></>}
@@ -293,6 +311,17 @@ export function UsersPage() {
                 </Table.Row>;
               })}
             </Table.Body>
+            <Table.Footer bg="gray.50" fontWeight="600">
+              <Table.Row>
+                <Table.Cell px="3" py="1.5" title="The clients the search and filters show, on every page">Total · {shown.length.toLocaleString()} {shown.length === 1 ? "client" : "clients"}</Table.Cell>
+                <Table.Cell px="3" py="1.5" />
+                <Table.Cell px="3" py="1.5" textAlign="right" fontVariantNumeric="tabular-nums">{totals.credit.toLocaleString(undefined, { maximumFractionDigits: 2 })}</Table.Cell>
+                <Table.Cell px="3" py="1.5" textAlign="right" fontVariantNumeric="tabular-nums">{totals.apiBalance.toLocaleString()}</Table.Cell>
+                <Table.Cell px="3" py="1.5" title={`${totals.bot} active with the bot search set / ${totals.active} active / ${totals.profiles} profiles`}><ProfileCounts bot={totals.bot} active={totals.active} total={totals.profiles} /></Table.Cell>
+                <Table.Cell px="3" py="1.5" textAlign="right" fontVariantNumeric="tabular-nums">{totals.applications.toLocaleString()}</Table.Cell>
+                <Table.Cell px="3" py="1.5" colSpan={5} />
+              </Table.Row>
+            </Table.Footer>
           </Table.Root>
         </Box>
         <Flex justify="flex-end" align="center" gap="3" wrap="wrap" mt="1.5">
