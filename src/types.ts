@@ -9,6 +9,9 @@ export interface ApplicationSite {
   /** A different IP (VPN server) for every application; only on a server with VPN_ENDPOINTS (prod). */
   rotateIp: boolean;
   mode: "headless" | "headed" | "chrome-extension";
+  /** Whether the site's service is up: down (5xx for everyone), rate-limiting us, or resting for another
+   * reason while it sleeps, with until when and the latest message; "available" otherwise. */
+  service?: { state: "available" | "down" | "limited" | "resting"; until: string | null; reason: string | null; at: string | null };
   fieldInputGapMs: number;
   submitDelayMs: number;
   pageTimeout: number;
