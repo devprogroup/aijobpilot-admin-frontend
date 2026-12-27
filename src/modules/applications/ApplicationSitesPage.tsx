@@ -15,6 +15,19 @@ function formatDuration(ms: number): string {
   return `${seconds}s`;
 }
 
+const SERVICE_LABELS = { available: "Available", down: "Down", limited: "Rate-limited", resting: "Resting" } as const;
+const SERVICE_COLORS = { available: "green.700", down: "red.600", limited: "orange.600", resting: "orange.600" } as const;
+
+/** Whether the site's service is up (the API's service: from its sleep and its latest outage message). */
+function ServiceCell({ site }: { site: ApplicationSite }) {
+  const service = site.service ?? { state: "available" as const, until: null, reason: null, at: null };
+  const http = service.reason?.match(/HTTP (\d{3})/)?.[1];
+  return <Box title={service.reason ? `${service.reason}${service.at ? `\n(${new Date(service.at).toLocaleString()})` : ""}` : undefined}>
+    <Text fontWeight="semibold" color={SERVICE_COLORS[service.state]}>{SERVICE_LABELS[service.state]}{service.state === "down" && http ? ` · HTTP ${http}` : ""}</Text>
+    {service.until && <Text fontSize="xs" color="gray.500">until {new Date(service.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Text>}
+  </Box>;
+}
+
 // Sites with a sleep period (cooldown) aren't picked again before wake_up_at.
 function WakeUpCell({ site, now }: { site: ApplicationSite; now: number }) {
   const wakeUpAt = site.wakeUpAt ? new Date(site.wakeUpAt).getTime() : null;
@@ -92,10 +105,10 @@ export function ApplicationSitesPage() {
         </Flex>
         <Box overflowX="auto">
           <Table.Root minW="900px" size="sm">
-            <Table.Header bg="gray.50"><Table.Row>{["Display text", "Type name", "Domain pattern", "Status", "Mode", "New context", "IP per run", "Input gap", "Submit delay", "Page timeout", "Wake up", "Actions"].map((label) => <Table.ColumnHeader key={label} px="4" py="3">{label}</Table.ColumnHeader>)}</Table.Row></Table.Header>
+            <Table.Header bg="gray.50"><Table.Row>{["Display text", "Type name", "Domain pattern", "Status", "Service", "Mode", "New context", "IP per run", "Input gap", "Submit delay", "Page timeout", "Wake up", "Actions"].map((label) => <Table.ColumnHeader key={label} px="4" py="3">{label}</Table.ColumnHeader>)}</Table.Row></Table.Header>
             <Table.Body>
-              {loading && <Table.Row><Table.Cell colSpan={12} p="8" textAlign="center">Loading application sites...</Table.Cell></Table.Row>}
-              {!loading && !error && sites.length === 0 && <Table.Row><Table.Cell colSpan={12} p="8" textAlign="center" color="gray.500">No application sites configured yet. Add a site to get started.</Table.Cell></Table.Row>}
+              {loading && <Table.Row><Table.Cell colSpan={13} p="8" textAlign="center">Loading application sites...</Table.Cell></Table.Row>}
+              {!loading && !error && sites.length === 0 && <Table.Row><Table.Cell colSpan={13} p="8" textAlign="center" color="gray.500">No application sites configured yet. Add a site to get started.</Table.Cell></Table.Row>}
               {!loading && sites.map((site) => <Table.Row key={site.id} _hover={{ bg: "gray.50" }}>
                 <Table.Cell px="4" py="4" fontWeight="semibold">{site.displayText}</Table.Cell>
                 <Table.Cell px="4">{site.typeName}</Table.Cell>
@@ -113,6 +126,7 @@ export function ApplicationSitesPage() {
                     <NativeSelect.Indicator />
                   </NativeSelect.Root>
                 </Table.Cell>
+                <Table.Cell px="4" whiteSpace="nowrap"><ServiceCell site={site} /></Table.Cell>
                 <Table.Cell px="4">
                   <NativeSelect.Root size="sm" disabled={pending === site.id}>
                     <NativeSelect.Field
