@@ -267,6 +267,10 @@ export function AllApplicationsPage() {
 
   const changeStatus = async (application: AdminApplication, status: ApplicationStatus) => {
     if (status === application.status) return;
+    // Marking it applied charges the client like a bot submission (once per application).
+    if (status === "applied" && !window.confirm(`Mark application #${application.id} as applied?
+
+The client is charged for it, as for a submission by the bot (only once per application).`)) return;
     setActionError(""); setStatusBusyId(application.id);
     try {
       await api.setApplicationStatus(application.id, status);
