@@ -19,6 +19,7 @@ import type {
   ServiceHealth,
   AppConfig,
   LlmModelsResponse,
+  LlmPromptsResponse,
   LlmUseCaseConfig,
   BonusPlan,
   BonusPlanPayload,
@@ -365,6 +366,12 @@ export const api = {
     }),
   settings: () => request<{ settings: AppConfig[] }>("/settings"),
   llmModels: () => request<LlmModelsResponse>("/llm-models"),
+  llmPrompts: () => request<LlmPromptsResponse>("/llm-prompts"),
+  updateLlmPrompt: (id: string, content: string) =>
+    request<{ id: string; content: string; updatedAt: string | null; changed: boolean }>(`/llm-prompts/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify({ content }),
+    }),
   updateLlmModel: (useCase: string, config: LlmUseCaseConfig) =>
     request<{ config: LlmUseCaseConfig; updatedAt: string }>(`/llm-models/${encodeURIComponent(useCase)}`, {
       method: "PUT",

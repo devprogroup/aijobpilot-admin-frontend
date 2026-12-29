@@ -10,7 +10,7 @@ import { ProfileDetailsPage } from "./modules/users/ProfileDetailsPage";
 import { DashboardPage } from "./modules/dashboard/DashboardPage";
 import { IngestionHistoryPage } from "./modules/ingestion/IngestionHistoryPage";
 import { ConstantsPage } from "./modules/settings/ConstantsPage";
-import { ModelsPage } from "./modules/settings/ModelsPage";
+import { LLM_TASK_PAGES, LlmTaskPage } from "./modules/llm/LlmTaskPage";
 import { BonusPlansPage } from "./modules/settings/BonusPlansPage";
 import { ApiKeysPage } from "./modules/settings/ApiKeysPage";
 import { GoogleAppsPage } from "./modules/settings/GoogleAppsPage";
@@ -61,7 +61,9 @@ export default function App() {
           <Route path="/application-sites" element={<Navigate to="/applications/sites" replace />} />
           <Route path="/settings" element={<Navigate to="/settings/constants" replace />} />
           <Route path="/settings/constants" element={<ConstantsPage />} />
-          <Route path="/settings/models" element={<ModelsPage />} />
+          <Route path="/settings/models" element={<Navigate to="/llm/resume-parsing" replace />} />
+          <Route path="/llm" element={<Navigate to="/llm/resume-parsing" replace />} />
+          {LLM_TASK_PAGES.map((page) => <Route key={page.task} path={page.path} element={<LlmTaskPage task={page.task} />} />)}
           <Route path="/settings/bonus-plans" element={<BonusPlansPage />} />
           <Route path="/api-keys" element={<ApiKeysPage />} />
           <Route path="/settings/google-apps" element={<GoogleAppsPage />} />

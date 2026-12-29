@@ -34,6 +34,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Sparkles,
+  Bot,
   MessagesSquare,
   Download,
   Inbox,
@@ -183,6 +184,8 @@ export function Sidebar({
   const logsActive = location.pathname.startsWith("/logs");
   const emailsActive = location.pathname.startsWith("/emails");
   const companiesActive = location.pathname.startsWith("/companies");
+  const llmActive = location.pathname.startsWith("/llm");
+  const [llmOpen, setLlmOpen] = useState(llmActive);
   const [emailsOpen, setEmailsOpen] = useState(emailsActive);
 
   useEffect(() => {
@@ -201,6 +204,10 @@ export function Sidebar({
   useEffect(() => {
     if (settingsActive) setSettingsOpen(true);
   }, [settingsActive]);
+
+  useEffect(() => {
+    if (llmActive) setLlmOpen(true);
+  }, [llmActive]);
 
   useEffect(() => {
     if (contentsActive) setContentsOpen(true);
@@ -320,9 +327,14 @@ export function Sidebar({
             {user?.role === "super_admin" && <ChildLink to="/users/admins" icon={Shield}>Admins</ChildLink>}
           </NavGroup>
           {user?.role === "super_admin" && <NavItem to="/wallets" icon={Wallet} active={paymentsActive}>Wallets</NavItem>}
+          {hasPlatformAccess && <NavGroup icon={Bot} label="LLM" active={llmActive} open={llmOpen} onOpenChange={setLlmOpen}>
+            <ChildLink to="/llm/resume-parsing" icon={FileText}>Resume parsing</ChildLink>
+            <ChildLink to="/llm/resume-tailoring" icon={Sparkles}>Resume tailoring</ChildLink>
+            <ChildLink to="/llm/cover-letter" icon={Mail}>Cover letter</ChildLink>
+            <ChildLink to="/llm/application-answers" icon={MessagesSquare}>Application answers</ChildLink>
+          </NavGroup>}
           {hasPlatformAccess && <NavGroup icon={Settings} label="Settings" active={settingsActive} open={settingsOpen} onOpenChange={setSettingsOpen}>
             <ChildLink to="/settings/constants" icon={SlidersHorizontal}>Constants</ChildLink>
-            <ChildLink to="/settings/models" icon={Sparkles}>Models</ChildLink>
             <ChildLink to="/settings/bonus-plans" icon={Gift}>Bonus plans</ChildLink>
             <ChildLink to="/api-keys" icon={KeyRound}>Credentials</ChildLink>
             <ChildLink to="/settings/google-apps" icon={KeyRound}>Google apps</ChildLink>
