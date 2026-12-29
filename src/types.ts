@@ -198,7 +198,7 @@ export interface UserDetails {
 }
 export interface AppConfig { key:string; value:string; updatedAt:string }
 /** Settings > Models (admin-backend routes/llm-models.ts; the catalog is packages/db llm-config.ts). */
-export type LlmProvider = "deepseek" | "openai" | "anthropic";
+export type LlmProvider = "deepseek" | "openai" | "anthropic" | "notrack";
 export interface LlmModelOption { id: string; label: string; efforts: string[]; defaultEffort: string; note?: string }
 export interface LlmProviderOption { id: LlmProvider; label: string; credentialKey: string; credentialConfigured: boolean; models: LlmModelOption[] }
 export interface LlmUseCaseConfig { provider: LlmProvider; model: string; effort: string; textEffort?: string }
