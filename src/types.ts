@@ -204,6 +204,8 @@ export interface LlmProviderOption { id: LlmProvider; label: string; credentialK
 export interface LlmUseCaseConfig { provider: LlmProvider; model: string; effort: string; textEffort?: string }
 export interface LlmUseCaseRow { id: string; key: string; label: string; description: string; textEffortLabel: string | null; config: LlmUseCaseConfig; updatedAt: string | null }
 export interface LlmModelsResponse { providers: LlmProviderOption[]; effortLabels: Record<string, string>; useCases: LlmUseCaseRow[] }
+export interface LlmPrompt { id: string; label: string; description: string; file: string; content: string; updatedAt: string | null; backups: number }
+export interface LlmPromptsResponse { maxLength: number; prompts: LlmPrompt[] }
 export interface AdminProfileDetails {
   resumeFileName: string | null;
   id: number; userId: number; name: string | null; email: string | null; phone: string | null;
